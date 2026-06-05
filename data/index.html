@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="header">
+        <h1>Gimbal Control</h1>
+        <p id="status-text">state</p>
+    </div>
+
+    <div id="main-panel">
+        <div class="control-section" id="speed-section">
+            <input type="number">
+            <p>speed</p>
+        </div>
+        <div class="control-section" id="pitch-section">
+            <button id="dec-pitch"><</button>
+            <button id="inc-pitch">></button>
+            <p>pitch</p>
+        </div>
+        <div class="control-section" id="roll-section">
+            <button id="dec-roll"><</button>
+            <button id="inc-roll">></button>
+            <p>roll</p>
+        </div>
+        <div class="control-section" id="yaw-section">
+            <button id="dec-yaw"><</button>
+            <button id="inc-yaw">></button>
+            <p>yaw</p>
+        </div>
+        <div class="control-section">
+            <button id="recenter-button">Recenter</button>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
