@@ -9,7 +9,8 @@ let gimbalState = {
 
 // --- 2. DOM Elements ---
 // Grabbing references to all the interactive elements in your HTML.
-const speedInput = document.querySelector('#speed-section input');
+const speedInput = document.querySelector('#speed-input');
+const speedBtn = document.getElementById('speed-button');
 
 const decPitchBtn = document.getElementById('dec-pitch');
 const incPitchBtn = document.getElementById('inc-pitch');
@@ -22,25 +23,34 @@ const incYawBtn = document.getElementById('inc-yaw');
 
 const recenterBtn = document.getElementById('recenter-button');
 
+const preciseBtn = document.getElementById('precise-button');
+
 // --- 3. Update Function ---
-// This function handles what happens when a value changes. 
-// Right now, it logs to the console, but this is where you would put your WebSocket or API call.
-// function updateGimbal() {
-//     console.log(`Sending data -> Speed: ${gimbalState.speed} | Pitch: ${gimbalState.pitch} | Roll: ${gimbalState.roll} | Yaw: ${gimbalState.yaw}`);
+function updateGimbal() {
+    console.log(`Sending data -> Speed: ${gimbalState.speed} | Pitch: ${gimbalState.pitch} | Roll: ${gimbalState.roll} | Yaw: ${gimbalState.yaw}`);
     
-//     // Example: sendToHardwareAPI(gimbalState);
-// }
+    // Check if the websocket is actually connected before sending
+    if (websocket && websocket.readyState === WebSocket.OPEN) {
+        // Convert the gimbalState object into a JSON string
+        const jsonString = JSON.stringify(gimbalState);
+        websocket.send(jsonString);
+    } else {
+        console.warn('WebSocket is not connected. Cannot send data.');
+    }
+}
 
 // --- 4. Event Listeners ---
 
 // Speed Input
-speedInput.addEventListener('input', (event) => {
+speedBtn.addEventListener('click', () => {
     // Parse the input value to a float, default to 0 if empty
-    tmpSpeed = parseFloat(event.target.value);
-    if (tmpSpeed <= 101 && tmpSpeed >= 0){
+    const tmpSpeed = parseFloat(speedInput.value);
+    if (tmpSpeed <= 100 && tmpSpeed >= 0){
         gimbalState.speed = tmpSpeed;
+        updateGimbal();
+            // updateUI();
+
     }
-    updateGimbal();
 });
 
 // Pitch Controls
@@ -82,6 +92,16 @@ recenterBtn.addEventListener('click', () => {
     updateGimbal();
 });
 
+// Precise Update Button
+preciseBtn.addEventListener('click', () => {
+    gimbalState.pitch = parseFloat(document.getElementById('pitch-input').value) || 0.0;
+    gimbalState.roll = parseFloat(document.getElementById('roll-input').value) || 0.0;
+    gimbalState.yaw = parseFloat(document.getElementById('yaw-input').value) || 0.0;
+    updateGimbal();
+        // updateUI();
+
+})
+
 function setStatus(state){
     const statusTxt = document.getElementById('status-text');
     statusTxt.innerText = state;
@@ -99,11 +119,13 @@ function initWebSocket() {
     websocket.onopen    = onOpen;
     websocket.onclose   = onClose;
     websocket.onerror   = onError;
+    websocket.onmessage = onMessage;
 }
 
 function onOpen(event) {
     console.log('Connection opened');
     setStatus('Connected'); 
+    updateUI();
 }
 
 function onClose(event) {
@@ -117,19 +139,31 @@ function onError(event) {
     console.error('WebSocket Error: ', event);
 }
 
+function onMessage(event) {
+    const data = JSON.parse(event.data);
+    handleReality(data);
+}
+
 // Start the connection when the page loads
 window.addEventListener('load', initWebSocket);
 
-// --- 3. Update Function (Modified) ---
-function updateGimbal() {
-    console.log(`Sending data -> Speed: ${gimbalState.speed} | Pitch: ${gimbalState.pitch} | Roll: ${gimbalState.roll} | Yaw: ${gimbalState.yaw}`);
-    
-    // Check if the websocket is actually connected before sending
-    if (websocket && websocket.readyState === WebSocket.OPEN) {
-        // Convert the gimbalState object into a JSON string
-        const jsonString = JSON.stringify(gimbalState);
-        websocket.send(jsonString);
-    } else {
-        console.warn('WebSocket is not connected. Cannot send data.');
-    }
+// Update the display values (only they track real time values)
+function handleReality(data){
+    gimbalState.speed = data.speed;
+    gimbalState.pitch = data.pitch;
+    gimbalState.roll = data.roll;
+    gimbalState.yaw = data.yaw;
+    updateUI();
+}
+
+function updateUI(){
+    const pitchDisplay = document.getElementById('pitch-display');
+    const rollDisplay = document.getElementById('roll-display');
+    const yawDisplay = document.getElementById('yaw-display');
+    const speedDisplay = document.getElementById('speed-display');
+
+    pitchDisplay.innerHTML = gimbalState.pitch;
+    rollDisplay.innerHTML = gimbalState.roll;
+    yawDisplay.innerHTML = gimbalState.yaw;
+    speedDisplay.innerHTML = gimbalState.speed;
 }

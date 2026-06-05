@@ -9,7 +9,7 @@ body {
 }
 
 h1 {
-    color: rgb(255, 0, 0);
+    color: #e20000;
     font-family: Arial, sans-serif;
 }
 
@@ -28,21 +28,43 @@ p {
     margin-bottom: 20px;
 }
 
+#display-panel {
+    display: flex;
+    flex-direction: row;
+    background-color: #410000;
+    gap: 10vw;
+    padding: 20px;
+    border-radius: 10px;
+}
+
 #main-panel {
     display: flex;
     flex-direction: column;
     align-items: center;
-    background-color: #3b3b3b;
+    background-color: #000000af;
     gap: 2vh;
     padding: 20px;
+    border: solid;
     border-radius: 10px;
+    border-color: #410000;
 }
 
 .control-section {
     display: flex;
     flex-direction: row;
-    background-color: rgb(19, 19, 19);
+    background-color: #3b3b3b;
     padding: 10px;
     border-radius: 10px;
     gap: 5px;
+}
+
+#directions-section {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+button {
+    padding: 10px;
+    font-size: 16px;
 }

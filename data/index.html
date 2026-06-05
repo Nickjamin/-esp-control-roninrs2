@@ -12,28 +12,60 @@
         <p id="status-text">state</p>
     </div>
 
-    <div id="main-panel">
-        <div class="control-section" id="speed-section">
-            <input type="number">
-            <p>speed</p>
-        </div>
-        <div class="control-section" id="pitch-section">
-            <button id="dec-pitch"><</button>
-            <button id="inc-pitch">></button>
+    <div id="display-panel"> 
+        <div class="position-section">
+            <p id="pitch-display">__</p>
             <p>pitch</p>
         </div>
-        <div class="control-section" id="roll-section">
-            <button id="dec-roll"><</button>
-            <button id="inc-roll">></button>
+        <div class="position-section">
+            <p id="roll-display">__</p>
             <p>roll</p>
         </div>
-        <div class="control-section" id="yaw-section">
-            <button id="dec-yaw"><</button>
-            <button id="inc-yaw">></button>
+        <div class="position-section">
+            <p id="yaw-display">__</p>
             <p>yaw</p>
         </div>
+        <div class="position-section">
+            <p id="speed-display">__</p>
+            <p>speed</p>
+        </div>
+    </div>
+
+    <div id="main-panel">
         <div class="control-section">
-            <button id="recenter-button">Recenter</button>
+            <button id="recenter-button">recenter</button>
+        </div>
+        <div id="directions-section">
+            <div class="control-section" id="pitch-section">
+                <button id="dec-pitch"><</button>
+                <button id="inc-pitch">></button>
+                <p>pitch</p>
+            </div>
+            <div class="control-section" id="roll-section">
+                <button id="dec-roll"><</button>
+                <button id="inc-roll">></button>
+                <p>roll</p>
+            </div>
+            <div class="control-section" id="yaw-section">
+                <button id="dec-yaw"><</button>
+                <button id="inc-yaw">></button>
+                <p>yaw</p>
+            </div>
+        </div>
+        <div class="control-section" id="speed-section">
+            <input id="speed-input" type="number">
+            <button id="speed-button">update<br>speed</button>
+        </div>
+        <div class="control-section" id="precise-section">
+            <div id="precise-inputs" >
+                <input id="pitch-input" type="number">
+                <p>pitch</p>
+                <input id="roll-input" type="number">
+                <p>roll</p>
+                <input id="yaw-input" type="number">
+                <p>yaw</p>
+            </div>
+            <button id="precise-button">send<br>precise<br>position</button>
         </div>
     </div>
     <script src="script.js"></script>

@@ -22,6 +22,8 @@ const char* ssid = "Paid WiFi";
 const char* password = "12345123";
 const int channel = 1;
 
+int tmpCounter = 0
+
 //flag to use from web update to reboot the ESP
 bool shouldReboot = false;
 
@@ -171,4 +173,10 @@ void loop(){
     sprintf(temp, "Seconds since boot: %u", millis()/1000);
     events.send(temp, "time");
   }
+
+  if (tmpCounter++ == 1000){
+      //send json message with new numbers
+    tmpCounter=0;
+  }
+
 }
