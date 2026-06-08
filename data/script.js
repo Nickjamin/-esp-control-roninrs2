@@ -49,7 +49,6 @@ speedBtn.addEventListener('click', () => {
         gimbalState.speed = tmpSpeed;
         updateGimbal();
             // updateUI();
-
     }
 });
 
@@ -98,8 +97,6 @@ preciseBtn.addEventListener('click', () => {
     gimbalState.roll = parseFloat(document.getElementById('roll-input').value) || 0.0;
     gimbalState.yaw = parseFloat(document.getElementById('yaw-input').value) || 0.0;
     updateGimbal();
-        // updateUI();
-
 })
 
 function setStatus(state){
