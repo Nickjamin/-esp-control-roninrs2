@@ -58,7 +58,7 @@ p {
     gap: 5px;
 }
 
-#directions-section {
+.directions-section {
     display: flex;
     flex-direction: row;
     gap: 10px;

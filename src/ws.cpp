@@ -1,4 +1,5 @@
 #include "ws.h"
+#include "gimbal.h"
 
 #include <AsyncTCP.h>
 #include <WiFi.h>
@@ -9,9 +10,6 @@
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
 AsyncEventSource events("/events");
-
-const char* ssid = "Paid Wifi";
-const char* password = "12345123";
 
 void onRequest(AsyncWebServerRequest *request){
     request->send(404);
@@ -26,7 +24,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
         AwsFrameInfo *info = (AwsFrameInfo*)arg;
 
         if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT){
-            data[len] = '\0';
+            // data[len] = '\0';
             JsonDocument doc;
 
             DeserializationError err = deserializeJson(doc, (char*)data);
@@ -36,16 +34,25 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
                 return;
             }
 
-            float speed = doc["speed"];
-            float pitch = doc["pitch"];
-            float roll = doc["roll"];
-            float yaw = doc["yaw"];
+            if (doc.containsKey("action")){
+                const char* action = doc["action"];
+                if(strcmp(action, "recenter") == 0) {
+                    sendRecenterCommand();
+                } else if (strcmp(action, "calibrate") == 0) {
+                    sendAutoCalibrationCommand();
+                }
+            } else {
 
-            Serial.printf("Recieved -> Speed: %.1f | Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", speed, pitch, roll, yaw);
+                float speed = doc["speed"];
+                float pitch = doc["pitch"];
+                float roll = doc["roll"];
+                float yaw = doc["yaw"];
+
+                Serial.printf("Recieved -> Speed: %.1f | Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", speed, pitch, roll, yaw);
+            }
         }
     }
 }
-
 
 void initWebServer(){
     WiFi.mode(WIFI_AP);
@@ -98,6 +105,17 @@ void initWebServer(){
     Serial.println("Server Started");
 }
 
+void sendGimbalPosition(float pitch, float roll, float yaw){
+    JsonDocument doc;
+    doc["pitch"] = pitch;
+    doc["roll"] = roll;
+    doc["yaw"] = yaw;
+
+    char jsonBuffer[128];
+    serializeJson(doc, jsonBuffer);
+    ws.textAll(jsonBuffer);
+}
+
 void handleNetworkLoop(){
     static unsigned long lastUpdate = 0;
     if (millis() - lastUpdate > 1000) {
@@ -106,4 +124,16 @@ void handleNetworkLoop(){
     sprintf(temp, "Seconds since boot: %lu", millis()/1000);
     events.send(temp, "time");
   }
+}
+
+unsigned long lastGimbalPoll = 0;
+const unsigned long RONIN_POLL_INTERVA = 100;
+
+float currentSpeed = 0.0;
+
+void handleGimbalPolling(){
+    if (millis() - lastGimbalPoll > RONIN_POLL_INTERVA){
+        lastGimbalPoll = millis();
+        requestGimbalJointAngles();
+    }
 }

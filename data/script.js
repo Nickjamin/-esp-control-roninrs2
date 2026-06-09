@@ -7,6 +7,13 @@ let gimbalState = {
     yaw: 0
 };
 
+let tmpState = {
+    speed: 0,
+    pitch: 0,
+    roll: 0,
+    yaw: 0
+};
+
 // --- 2. DOM Elements ---
 // Grabbing references to all the interactive elements in your HTML.
 const speedInput = document.querySelector('#speed-input');
@@ -21,18 +28,19 @@ const incRollBtn = document.getElementById('inc-roll');
 const decYawBtn = document.getElementById('dec-yaw');
 const incYawBtn = document.getElementById('inc-yaw');
 
+const calibrateBtn = document.getElementById('calibrate-button');
 const recenterBtn = document.getElementById('recenter-button');
 
 const preciseBtn = document.getElementById('precise-button');
 
 // --- 3. Update Function ---
 function updateGimbal() {
-    console.log(`Sending data -> Speed: ${gimbalState.speed} | Pitch: ${gimbalState.pitch} | Roll: ${gimbalState.roll} | Yaw: ${gimbalState.yaw}`);
+    console.log(`Sending data -> Speed: ${tmpState.speed} | Pitch: ${tmpState.pitch} | Roll: ${tmpState.roll} | Yaw: ${tmpState.yaw}`);
     
     // Check if the websocket is actually connected before sending
     if (websocket && websocket.readyState === WebSocket.OPEN) {
-        // Convert the gimbalState object into a JSON string
-        const jsonString = JSON.stringify(gimbalState);
+        // Convert the tmpState object into a JSON string
+        const jsonString = JSON.stringify(tmpState);
         websocket.send(jsonString);
     } else {
         console.warn('WebSocket is not connected. Cannot send data.');
@@ -41,61 +49,70 @@ function updateGimbal() {
 
 // --- 4. Event Listeners ---
 
+// Auto-Calibration Button
+calibrateBtn.addEventListener('click', () => {
+    websocket.send(JSON.stringify({action : "calibrate"}));
+});
+
+// Recenter Button
+recenterBtn.addEventListener('click', () => {
+    // gimbalState.pitch = 0;
+    // gimbalState.roll = 0;
+    // gimbalState.yaw = 0;
+
+    // console.log("Recentering Gimbal...");
+    // updateGimbal();
+    websocket.send(JSON.stringify({action: "recenter"}));
+});
+
+
+// // Pitch Controls
+// decPitchBtn.addEventListener('click', () => {
+//     gimbalState.pitch -= 1; // Decrease by 1 degree/unit
+//     updateGimbal();
+// });
+// incPitchBtn.addEventListener('click', () => {
+//     gimbalState.pitch += 1;
+//     updateGimbal();
+// });
+
+// // Roll Controls
+// decRollBtn.addEventListener('click', () => {
+//     gimbalState.roll -= 1;
+//     updateGimbal();
+// });
+// incRollBtn.addEventListener('click', () => {
+//     gimbalState.roll += 1;
+//     updateGimbal();
+// });
+
+// // Yaw Controls
+// decYawBtn.addEventListener('click', () => {
+//     gimbalState.yaw -= 1;
+//     updateGimbal();
+// });
+// incYawBtn.addEventListener('click', () => {
+//     gimbalState.yaw += 1;
+//     updateGimbal();
+// });
+
 // Speed Input
 speedBtn.addEventListener('click', () => {
     // Parse the input value to a float, default to 0 if empty
     const tmpSpeed = parseFloat(speedInput.value);
     if (tmpSpeed <= 100 && tmpSpeed >= 0){
         gimbalState.speed = tmpSpeed;
+        tmpState.speed = tmpSpeed;
         updateGimbal();
             // updateUI();
     }
 });
 
-// Pitch Controls
-decPitchBtn.addEventListener('click', () => {
-    gimbalState.pitch -= 1; // Decrease by 1 degree/unit
-    updateGimbal();
-});
-incPitchBtn.addEventListener('click', () => {
-    gimbalState.pitch += 1;
-    updateGimbal();
-});
-
-// Roll Controls
-decRollBtn.addEventListener('click', () => {
-    gimbalState.roll -= 1;
-    updateGimbal();
-});
-incRollBtn.addEventListener('click', () => {
-    gimbalState.roll += 1;
-    updateGimbal();
-});
-
-// Yaw Controls
-decYawBtn.addEventListener('click', () => {
-    gimbalState.yaw -= 1;
-    updateGimbal();
-});
-incYawBtn.addEventListener('click', () => {
-    gimbalState.yaw += 1;
-    updateGimbal();
-});
-
-// Recenter Button
-recenterBtn.addEventListener('click', () => {
-    gimbalState.pitch = 0;
-    gimbalState.roll = 0;
-    gimbalState.yaw = 0;
-    console.log("Recentering Gimbal...");
-    updateGimbal();
-});
-
 // Precise Update Button
 preciseBtn.addEventListener('click', () => {
-    gimbalState.pitch = parseFloat(document.getElementById('pitch-input').value) || 0.0;
-    gimbalState.roll = parseFloat(document.getElementById('roll-input').value) || 0.0;
-    gimbalState.yaw = parseFloat(document.getElementById('yaw-input').value) || 0.0;
+    tmpState.pitch = parseFloat(document.getElementById('pitch-input').value) || 0.0;
+    tmpState.roll = parseFloat(document.getElementById('roll-input').value) || 0.0;
+    tmpState.yaw = parseFloat(document.getElementById('yaw-input').value) || 0.0;
     updateGimbal();
 })
 
@@ -146,7 +163,6 @@ window.addEventListener('load', initWebSocket);
 
 // Update the display values (only they track real time values)
 function handleReality(data){
-    gimbalState.speed = data.speed;
     gimbalState.pitch = data.pitch;
     gimbalState.roll = data.roll;
     gimbalState.yaw = data.yaw;

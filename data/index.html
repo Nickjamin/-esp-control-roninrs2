@@ -32,10 +32,16 @@
     </div>
 
     <div id="main-panel">
-        <div class="control-section">
-            <button id="recenter-button">recenter</button>
+        <div class="directions-section">
+            <div class="control-section">
+                <button id="calibrate-button">auto-calibrate</button>
+            </div>
+            <div class="control-section">
+                <button id="recenter-button">recenter</button>
+            </div>
         </div>
-        <div id="directions-section">
+
+        <!-- <div class="directions-section">
             <div class="control-section" id="pitch-section">
                 <button id="dec-pitch"><</button>
                 <button id="inc-pitch">></button>
@@ -51,11 +57,13 @@
                 <button id="inc-yaw">></button>
                 <p>yaw</p>
             </div>
-        </div>
+        </div> -->
+
         <div class="control-section" id="speed-section">
             <input id="speed-input" type="number">
             <button id="speed-button">update<br>speed</button>
         </div>
+
         <div class="control-section" id="precise-section">
             <div id="precise-inputs" >
                 <input id="pitch-input" type="number">
@@ -65,8 +73,9 @@
                 <input id="yaw-input" type="number">
                 <p>yaw</p>
             </div>
-            <button id="precise-button">send<br>precise<br>position</button>
+            <button id="precise-button">send<br>precise<br>joint<br>angle<br>position</button>
         </div>
+
     </div>
     <script src="script.js"></script>
 </body>
