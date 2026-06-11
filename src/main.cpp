@@ -10,13 +10,12 @@ void setup(){
   initGimbal();
 
   delay(1000);
-
-  sendTestPacket();
 }
 
 void loop(){
   
-  handleNetworkLoop();
+  // handleNetworkLoop();
+
   handleGimbalPolling();
 
   readDjiResponse();

@@ -1,6 +1,6 @@
 #include "crc.h"
 
-static const uint8_t crc16_table[256] = {
+static const uint16_t crc16_table[256] = {
     0x0000, 0xc0c1, 0xc181, 0x0140, 0xc301, 0x03c0, 0x0280, 0xc241,
     0xc601, 0x06c0, 0x0780, 0xc741, 0x0500, 0xc5c1, 0xc481, 0x0440,
     0xcc01, 0x0cc0, 0x0d80, 0xcd41, 0x0f00, 0xcfc1, 0xce81, 0x0e40,
@@ -32,14 +32,15 @@ static const uint8_t crc16_table[256] = {
     0x8801, 0x48c0, 0x4980, 0x8941, 0x4b00, 0x8bc1, 0x8a81, 0x4a40,
     0x4e00, 0x8ec1, 0x8f81, 0x4f40, 0x8d01, 0x4dc0, 0x4c80, 0x8c41,
     0x4400, 0x84c1, 0x8581, 0x4540, 0x8701, 0x47c0, 0x4680, 0x8641,
-    0x8201, 0x42c0, 0x4380, 0x8341, 0x4100, 0x81c1, 0x8081, 0x4040
-};
+    0x8201, 0x42c0, 0x4380, 0x8341, 0x4100, 0x81c1, 0x8081, 0x4040};
 
-uint16_t dji_crc16_init(void) { return 0xc55c; }
+uint16_t dji_crc16_init(void) { return 0x3aa3; }
 
-uint16_t dji_crc16_update(uint16_t crc, const void *data, size_t data_len) {
+uint16_t dji_crc16_update(uint16_t crc, const void *data, size_t data_len)
+{
     const unsigned char *d = (const unsigned char *)data;
-    while (data_len--) {
+    while (data_len--)
+    {
         unsigned int tbl_idx = (crc ^ *d) & 0xff;
         crc = (crc16_table[tbl_idx] ^ (crc >> 8)) & 0xffff;
         d++;
@@ -81,14 +82,15 @@ static const uint32_t crc32_table[256] = {
     0xa00ae278, 0xd70dd2ee, 0x4e048354, 0x3903b3c2, 0xa7672661, 0xd06016f7, 0x4969474d, 0x3e6e77db,
     0xaed16a4a, 0xd9d65adc, 0x40df0b66, 0x37d83bf0, 0xa9bcae53, 0xdebb9ec5, 0x47b2cf7f, 0x30b5ffe9,
     0xbdbdf21c, 0xcabac28a, 0x53b39330, 0x24b4a3a6, 0xbad03605, 0xcdd70693, 0x54de5729, 0x23d967bf,
-    0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94, 0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d
-};
+    0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94, 0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d};
 
-uint32_t dji_crc32_init(void) { return 0xc55c0000; }
+uint32_t dji_crc32_init(void) { return 0x00003aa3; }
 
-uint32_t dji_crc32_update(uint32_t crc, const void *data, size_t data_len) {
+uint32_t dji_crc32_update(uint32_t crc, const void *data, size_t data_len)
+{
     const unsigned char *d = (const unsigned char *)data;
-    while (data_len--) {
+    while (data_len--)
+    {
         unsigned int tbl_idx = (crc ^ *d) & 0xff;
         crc = (crc32_table[tbl_idx] ^ (crc >> 8)) & 0xffffffff;
         d++;

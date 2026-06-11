@@ -68,3 +68,7 @@ button {
     padding: 10px;
     font-size: 16px;
 }
+
+#precise-inputs p {
+    margin-top: 2px;
+}

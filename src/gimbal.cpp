@@ -3,44 +3,54 @@
 #include "ws.h"
 #include <ESP32-TWAI-CAN.hpp>
 
-uint8_t rxBuffer[128]; 
+uint8_t rxBuffer[128];
 int rxIndex = 0;
 int expectedLength = 0;
+uint16_t packetSeqNum = 0;
 
-uint8_t testPacket[26] = {0xAA, 0x1A, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 
-        0x22, 0x11, 0xA2, 0x42, 0x0E, 0x00, 0x20, 0x00, 
-        0x30, 0x00, 0x40, 0x00, 0x01, 0x14, 0x7B, 0x40, 
-        0x97, 0xBE};
+uint8_t testPacket[26] = {
+    0xAA,
+    0x1A, 0x00,
+    0x03,
+    0x00,
+    0x00, 0x00, 0x00,
+    0x22, 0x11,
+    0xA2, 0x42,
+    //data
+    0x0E,
+    0x00,
+    0x20, 0x00,0x30, 0x00, 0x40, 0x00, 0x01, 0x14,
 
-void initGimbal(){
+    0x7B, 0x40, 0x97, 0xBE};
+
+void initGimbal() {
     ESP32Can.setPins(CAN_TX, CAN_RX);
-
-    if(ESP32Can.begin(ESP32Can.convertSpeed(1000))) {
+    if (ESP32Can.begin(ESP32Can.convertSpeed(1000))) {
         Serial.println("CAN bus started");
     } else {
         Serial.println("CAN bus failed");
     }
 }
 
-void sendDjiFrame(uint8_t* buffer, uint16_t length){
+void sendDjiFrame(uint8_t *buffer, uint16_t length) {
     if (length < 16) {
         Serial.println("Error: Frame too short to be valid.");
         return;
     }
-    
+
     // 1. Calculate and inject Header Checksum (First 10 bytes)
     uint16_t crc16 = dji_crc16_init();
     crc16 = dji_crc16_update(crc16, buffer, 10);
     crc16 = dji_crc16_finalize(crc16);
-    
+
     buffer[10] = crc16 & 0xFF;        // LSB first
     buffer[11] = (crc16 >> 8) & 0xFF; // MSB
-    
+
     // 2. Calculate and inject Whole Frame Checksum
     uint32_t crc32 = dji_crc32_init();
     crc32 = dji_crc32_update(crc32, buffer, length - 4); // everything except the slot for CRC32
     crc32 = dji_crc32_finalize(crc32);
-    
+
     buffer[length - 4] = crc32 & 0xFF;
     buffer[length - 3] = (crc32 >> 8) & 0xFF;
     buffer[length - 2] = (crc32 >> 16) & 0xFF;
@@ -50,143 +60,195 @@ void sendDjiFrame(uint8_t* buffer, uint16_t length){
     uint32_t djiCanId = 0x223;
     int bytesSent = 0;
 
-    while (bytesSent < length){
+    while (bytesSent < length) {
         CanFrame tmpFrame = {0};
         tmpFrame.identifier = djiCanId;
         tmpFrame.extd = 0;
 
         int bytesToSend = length - bytesSent;
-        if (bytesToSend > 8) bytesToSend = 8;
+        if (bytesToSend > 8)
+            bytesToSend = 8;
 
         tmpFrame.data_length_code = bytesToSend;
 
-        for (int i = 0; i <bytesToSend; i++){
+        for (int i = 0; i < bytesToSend; i++) {
             tmpFrame.data[i] = buffer[bytesSent + i];
         }
 
         ESP32Can.writeFrame(tmpFrame);
         bytesSent += bytesToSend;
-        delay(1);
     }
 }
 
-
-void readDjiResponse(){
+void readDjiResponse() {
     CanFrame rxFrame;
 
-    if (ESP32Can.readFrame(rxFrame,0)){
-        if(rxFrame.identifier == 0x222){
-
+    if (ESP32Can.readFrame(rxFrame, 0)) {
+        if (rxFrame.identifier == 0x222){
+            // 1. Accumulate incoming bytes into the buffer
             for (int i = 0; i < rxFrame.data_length_code; i++){
                 rxBuffer[rxIndex++] = rxFrame.data[i];
             }
 
-            if (rxIndex == rxFrame.data_length_code && rxBuffer[0] == 0xAA) {
+            // 2. If this is the start of a new packet, figure out how long it should be
+            if (rxIndex >= 3 && rxBuffer[0] == 0xAA && expectedLength == 0){
                 expectedLength = rxBuffer[1] | ((rxBuffer[2] & 0x03) << 8);
             }
 
-            if (rxBuffer[14] != 0x00){
-                Serial.printf("Gimbal returned error code: 0x%02X\n", rxBuffer[14]);
-            } else {
-                Serial.println("Gimbal received and executed command successfuly");
-                
-                if (rxIndex >= expectedLength && expectedLength > 0){
-                    if(rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02){
-                        int16_t yaw_raw   = (rxBuffer[17] << 8) | rxBuffer[16];
-                        int16_t roll_raw  = (rxBuffer[19] << 8) | rxBuffer[18];
-                        int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
+            // 3. Wait until we have received the FULL packet before parsing
+            if (expectedLength > 0 && rxIndex >= expectedLength){
+                // Byte 14 is the return code. 0x00 means success.
+                if (rxBuffer[14] != 0x00){
+                    Serial.printf("Gimbal returned error code: 0x%02X for CmdID 0x%02X\n", rxBuffer[14], rxBuffer[13]);
+                }else{
+                    // Check if this is the response to Obtain Gimbal Information (CmdSet 0x0E, CmdID 0x02)
+                    if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02){
+                        // Byte 15 tells us if the data is ready (0x02 = Joint Angle ready, 0x00 = Not ready)
+                        if (rxBuffer[15] == 0x02) {
+                            int16_t yaw_raw = (rxBuffer[17] << 8) | rxBuffer[16];
+                            int16_t roll_raw = (rxBuffer[19] << 8) | rxBuffer[18];
+                            int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
 
-                        float yaw   = yaw_raw / 10.0f;
-                        float roll  = roll_raw / 10.0f;
-                        float pitch = pitch_raw / 10.0f;
+                            float yaw = yaw_raw / 10.0f;
+                            float roll = roll_raw / 10.0f;
+                            float pitch = pitch_raw / 10.0f;
 
-                        sendGimbalPosition(pitch, roll, yaw);
-
-                        Serial.printf("Angles -> Yaw: %.1f, Roll: %.1f, Pitch: %.1f\n", yaw, roll, pitch);
+                            sendGimbalPosition(pitch, roll, yaw);
+                            // Serial.printf("Angles -> Yaw: %6.1f, Roll: %5.1f, Pitch: %4.1f  \n", yaw, roll, pitch);
+                        }
+                    } else {
+                        Serial.printf("Gimbal successfully executed CmdID: 0x%02X\n", rxBuffer[13]);
                     }
                 }
-            }
 
-            rxIndex = 0;
-            expectedLength = 0;
+                // 4. Reset the buffer ONLY after the entire packet is processed
+                rxIndex = 0;
+                expectedLength = 0;
+            }
         }
     }
 }
 
-void requestGimbalJointAngles(){
+void requestGimbalJointAngles() {
+    packetSeqNum++;
     uint8_t packet[19] = {
         // header
-        0xAA,               // Start of Frame (SoF)
-        0x13, 0x00,         // Length
-        0x00,               // CmdType
-        0x00,               // Encryption (always 0)
-        0x00, 0x00, 0x00,   // Reserved  (always 0)
-        0x00, 0x00,         // Serial Number (always 0)
-        0x00, 0x00,         // CRC16 Placeholder (will be overwritten)
+        0xAA,             // Start of Frame (SoF)
+        0x13, 0x00,       // Length
+        0x03,             // CmdType
+        0x00,             // Encryption (always 0)
+        0x00, 0x00, 0x00, // Reserved  (always 0)
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),       // Sequence counter
+        0x00, 0x00,       // CRC16 Placeholder (will be overwritten)
         // data
-        0x0E,               // CmdSet (always 0x0E for gimbal rs 2)
-        0x02,               // CmdID (command code)
-        0x02,               // CmdData (rest of data)
+        0x0E, // CmdSet (always 0x0E for gimbal rs 2)
+        0x02, // CmdID (command code)
+        0x02, // CmdData (rest of data)
         // CRC32 Placeholder
-        0x00, 0x00, 0x00, 0x00
-    };
+        0x00, 0x00, 0x00, 0x00};
 
     sendDjiFrame(packet, sizeof(packet));
-    Serial.println("Sent to Gimbal: Joint Angle Request");
+    // Serial.printf("Sent to Gimbal: Joint Angle Request (%d)\n", packetSeqNum);
 }
 
 void sendRecenterCommand(){
-    uint8_t packet[19] = {
+    packetSeqNum++;
+    uint8_t packet[20] = {
         // header
-        0xAA,               // Start of Frame (SoF)
-        0x13, 0x00,         // Length
-        0x00,               // CmdType
-        0x00,               // Encryption (always 0)
-        0x00, 0x00, 0x00,   // Reserved  (always 0)
-        0x00, 0x00,         // Serial Number (always 0)
-        0x00, 0x00,         // CRC16 Placeholder (will be overwritten)
+        0xAA,             // Start of Frame (SoF)
+        0x14, 0x00,       // Length
+        0x03,             // CmdType
+        0x00,             // Encryption (always 0)
+        0x00, 0x00, 0x00, // Reserved  (always 0)
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),
+        0x00, 0x00,       // CRC16 Placeholder (will be overwritten)
         // data
-        0x0E,               // CmdSet (always 0x0E for gimbal rs 2)
-        0x0E,               // CmdID (command code)
-        0x01,               // CmdData (rest of data)
+        0x0E, // CmdSet (always 0x0E for gimbal rs 2)
+        0x0E, // CmdID (command code)
+        0xFE, // keep same operating mode
+        0x01, // CmdData (rest of data)
         // CRC32 Placeholder
         0x00, 0x00, 0x00, 0x00
     };
 
     sendDjiFrame(packet, sizeof(packet));
-    Serial.println("Sent to Gimbal: Recenter Command");
+    Serial.printf("Sent to Gimbal: Recenter Command (%d)\n", packetSeqNum);
 }
 
 void sendAutoCalibrationCommand(){
+    packetSeqNum++;
     uint8_t packet[21] = {
         // header
-        0xAA,               // Start of Frame (SoF)
-        0x15, 0x00,         // Length
-        0x00,               // CmdType
-        0x00,               // Encryption (always 0)
-        0x00, 0x00, 0x00,   // Reserved  (always 0)
-        0x00, 0x00,         // Serial Number (always 0)
-        0x00, 0x00,         // CRC16 Placeholder (will be overwritten)
+        0xAA,             // Start of Frame (SoF)
+        0x15, 0x00,       // Length
+        0x03,             // CmdType
+        0x00,             // Encryption (always 0)
+        0x00, 0x00, 0x00, // Reserved  (always 0)
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),
+        0x00, 0x00,       // CRC16 Placeholder (will be overwritten)
         // data
-        0x0E,               // CmdSet (always 0x0E for gimbal rs 2)
-        0x0F,               // CmdID (command code)
-        0x00,               // CmdData (rest of data)
-        0x01,               
+        0x0E, // CmdSet (always 0x0E for gimbal rs 2)
+        0x0F, // CmdID (command code)
+        0x00, // CmdData (rest of data)
+        0x01,
         0x01,
         // CRC32 Placeholder
+        0x00, 0x00, 0x00, 0x00};
+
+    sendDjiFrame(packet, sizeof(packet));
+    Serial.printf("Sent to Gimbal: Auto Calibration Command (%d)\n", packetSeqNum);
+}
+
+
+void sendMovetoPositionCommand(float pitch, float roll, float yaw, float time_sec){
+    int16_t yaw_int = (int16_t)(yaw * 10.0f);
+    int16_t roll_int = (int16_t)(roll * 10.0f);
+    int16_t pitch_int = (int16_t)(pitch * 10.0f);
+    
+    // Time is in 0.1 second units (e.g., 2.0 seconds = 20)
+    uint8_t time_int = (uint8_t)(time_sec * 10.0f);
+
+    packetSeqNum++;
+
+    uint8_t packet[26] = {
+        // --- Header (12 bytes) ---
+        0xAA,             // SOF
+        0x1A, 0x00,       // Length (26 bytes total -> 0x001A, LSB first)
+        0x03,             // CmdType (Reply Required)
+        0x00,             // Encryption (none)
+        0x00, 0x00, 0x00, // Reserved
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),
+        0x00, 0x00,       // CRC16 Placeholder
+
+        // --- Data Segment (10 bytes) ---
+        0x0E,             // CmdSet 
+        0x00,             // CmdID (Position Control)
+        
+        // Yaw angle (LSB, MSB)
+        (uint8_t)(yaw_int & 0xFF), (uint8_t)((yaw_int >> 8) & 0xFF),
+        
+        // Roll angle (LSB, MSB)
+        (uint8_t)(roll_int & 0xFF), (uint8_t)((roll_int >> 8) & 0xFF),
+        
+        // Pitch angle (LSB, MSB)
+        (uint8_t)(pitch_int & 0xFF), (uint8_t)((pitch_int >> 8) & 0xFF),
+        
+        // Control Byte: 
+        // Bits [3:1] = 0 (Axes Valid), Bit [0] = 1 (Absolute Control Mode)
+        0x01,             
+        
+        // Time for action
+        time_int,
+
+        // --- CRC32 Placeholder (4 bytes) ---
         0x00, 0x00, 0x00, 0x00
     };
 
     sendDjiFrame(packet, sizeof(packet));
-    Serial.println("Sent to Gimbal: Auto Calibration Command");
+    Serial.printf("Sent Position Cmd -> P:%.1f R:%.1f Y:%.1f T:%.1fs (%d)\n", pitch, roll, yaw, time_sec, packetSeqNum);
 }
 
-
-
-
-
-
-void sendTestPacket(){
+void sendTestPacket() {
     int totalBytes = sizeof(testPacket);
     int bytesSent = 0;
 
@@ -194,26 +256,35 @@ void sendTestPacket(){
 
     Serial.println("Sending test packet...");
 
-    while (bytesSent < totalBytes){
+    while (bytesSent < totalBytes) {
         CanFrame tmpFrame = {0};
         tmpFrame.identifier = djiCanId;
         tmpFrame.extd = 0;
 
         int bytesToSend = totalBytes - bytesSent;
-        if (bytesToSend > 8) bytesToSend = 8;
+        if (bytesToSend > 8)
+            bytesToSend = 8;
 
         tmpFrame.data_length_code = bytesToSend;
 
-        for (int i = 0; i < bytesToSend; i++){
+        for (int i = 0; i < bytesToSend; i++) {
             tmpFrame.data[i] = testPacket[bytesSent + i];
         }
 
         ESP32Can.writeFrame(tmpFrame);
 
         bytesSent += bytesToSend;
-
-        delay(1);
     }
 
     Serial.println("...full test packet sent");
+}
+
+unsigned long lastGimbalPoll = 0;
+const unsigned long RONIN_POLL_INTERVA = 1000;
+
+void handleGimbalPolling(){
+    if (millis() - lastGimbalPoll > RONIN_POLL_INTERVA) {
+        lastGimbalPoll = millis();
+        requestGimbalJointAngles();
+    }
 }

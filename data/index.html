@@ -1,18 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Gimbal Controller</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <div id="header">
         <h1>Gimbal Control</h1>
         <p id="status-text">state</p>
     </div>
 
-    <div id="display-panel"> 
+    <div id="display-panel">
         <div class="position-section">
             <p id="pitch-display">__</p>
             <p>pitch</p>
@@ -25,14 +27,13 @@
             <p id="yaw-display">__</p>
             <p>yaw</p>
         </div>
-        <div class="position-section">
-            <p id="speed-display">__</p>
-            <p>speed</p>
-        </div>
     </div>
 
     <div id="main-panel">
         <div class="directions-section">
+            <div class="control-section">
+                <button id="test-button">test</button>
+            </div>
             <div class="control-section">
                 <button id="calibrate-button">auto-calibrate</button>
             </div>
@@ -59,19 +60,16 @@
             </div>
         </div> -->
 
-        <div class="control-section" id="speed-section">
-            <input id="speed-input" type="number">
-            <button id="speed-button">update<br>speed</button>
-        </div>
-
         <div class="control-section" id="precise-section">
-            <div id="precise-inputs" >
+            <div id="precise-inputs">
+                <input id="time-input" type="number" value="1">
+                <p>time taken (default 1)</p>
                 <input id="pitch-input" type="number">
-                <p>pitch</p>
+                <p>pitch (-56° to +146°)</p>
                 <input id="roll-input" type="number">
-                <p>roll</p>
+                <p>roll (-30° to +30°)</p>
                 <input id="yaw-input" type="number">
-                <p>yaw</p>
+                <p>yaw (-180° to +180°)</p>
             </div>
             <button id="precise-button">send<br>precise<br>joint<br>angle<br>position</button>
         </div>
@@ -79,4 +77,5 @@
     </div>
     <script src="script.js"></script>
 </body>
+
 </html>
