@@ -200,7 +200,7 @@ void sendAutoCalibrationCommand(){
 }
 
 
-void sendMovetoPositionCommand(float pitch, float roll, float yaw, float time_sec){
+void SendMoveJointCommand(float pitch, float roll, float yaw, float time_sec){
     int16_t yaw_int = (int16_t)(yaw * 10.0f);
     int16_t roll_int = (int16_t)(roll * 10.0f);
     int16_t pitch_int = (int16_t)(pitch * 10.0f);
@@ -246,6 +246,49 @@ void sendMovetoPositionCommand(float pitch, float roll, float yaw, float time_se
 
     sendDjiFrame(packet, sizeof(packet));
     Serial.printf("Sent Position Cmd -> P:%.1f R:%.1f Y:%.1f T:%.1fs (%d)\n", pitch, roll, yaw, time_sec, packetSeqNum);
+}
+
+void sendMoveSpeedCommand(float pitch_speed, float roll_speed, float yaw_speed){
+    int16_t yaw_int = (int16_t)(yaw_speed * 10.0f);
+    int16_t roll_int = (int16_t)(roll_speed * 10.0f);
+    int16_t pitch_int = (int16_t)(pitch_speed * 10.0f);
+
+    packetSeqNum++;
+
+
+    uint8_t packet[26] = {
+        // --- Header (12 bytes) ---
+        0xAA,             // SOF
+        0x1A, 0x00,       // Length (26 bytes total -> 0x001A, LSB first)
+        0x03,             // CmdType (Reply Required)
+        0x00,             // Encryption (none)
+        0x00, 0x00, 0x00, // Reserved
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),
+        0x00, 0x00,       // CRC16 Placeholder
+
+        // --- Data Segment (10 bytes) ---
+        0x0E,             // CmdSet 
+        0x01,             // CmdID (Position Control)
+        
+        // Yaw angle (LSB, MSB)
+        (uint8_t)(yaw_int & 0xFF), (uint8_t)((yaw_int >> 8) & 0xFF),
+        
+        // Roll angle (LSB, MSB)
+        (uint8_t)(roll_int & 0xFF), (uint8_t)((roll_int >> 8) & 0xFF),
+        
+        // Pitch angle (LSB, MSB)
+        (uint8_t)(pitch_int & 0xFF), (uint8_t)((pitch_int >> 8) & 0xFF),
+        
+        // Control Byte: 
+        // Bits [3:1] = 0 (Axes Valid), Bit [0] = 1 (Absolute Control Mode)
+        0x88,             
+
+        // --- CRC32 Placeholder (4 bytes) ---
+        0x00, 0x00, 0x00, 0x00
+    };
+
+    sendDjiFrame(packet, sizeof(packet));
+    Serial.printf("Sent Speed Cmd -> P:%.1f R:%.1f Y:%.1f T:%.1fs (%d)\n", pitch_speed, roll_speed, yaw_speed, packetSeqNum);
 }
 
 void sendTestPacket() {

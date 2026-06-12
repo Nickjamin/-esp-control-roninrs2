@@ -28,18 +28,21 @@ function updateGimbal() {
 // Test Button - sends 'test' action
 const testBtn = document.getElementById('test-button');
 testBtn.addEventListener('click', () => {
+    resetSpeedSliders();
     websocket.send(JSON.stringify({ action: "test" }));
 });
 
 // Auto-Calibration Button - sends 'calibrate' action
 const calibrateBtn = document.getElementById('calibrate-button');
 calibrateBtn.addEventListener('click', () => {
+    resetSpeedSliders();
     websocket.send(JSON.stringify({ action: "calibrate" }));
 });
 
 // Recenter Button - sends 'recenter' action
 const recenterBtn = document.getElementById('recenter-button');
 recenterBtn.addEventListener('click', () => {
+    resetSpeedSliders();
     websocket.send(JSON.stringify({ action: "recenter" }));
 });
 
@@ -49,7 +52,7 @@ const inputYaw = document.getElementById('yaw-input');
 const inputTime = document.getElementById('time-input');
 const preciseBtn = document.getElementById('precise-button'); 
 
-// Helper function to parse input and call send fuction
+// Helper function to parse input and call send function
 function applyPreciseSettings() {
     const tmpPitch = parseFloat(inputPitch.value);
     const tmpRoll = parseFloat(inputRoll.value);
@@ -66,6 +69,7 @@ function applyPreciseSettings() {
     inputRoll.value = "";
     inputYaw.value = ""; 
 
+    resetSpeedSliders();
     updateGimbal();
 }
 
@@ -106,6 +110,8 @@ function initWebSocket() {
 function onOpen(event) {
     console.log('Connection opened');
     setStatus('Connected');
+
+    resetSpeedSliders();
     updateUIPosition();
 }
 
@@ -147,3 +153,66 @@ function updateUIPosition() {
 }
 
 
+
+var pitchSlider = document.getElementById("pitch-speed");
+var rollSlider = document.getElementById("roll-speed");
+var yawSlider = document.getElementById("yaw-speed");
+var pitchOutput = document.getElementById("pitch-output");
+var rollOutput = document.getElementById("roll-output");
+var yawOutput = document.getElementById("yaw-output");
+
+pitchOutput.innerHTML = pitchSlider.value; // Display the default slider value
+rollOutput.innerHTML = rollSlider.value; // Display the default slider value
+yawOutput.innerHTML = yawSlider.value; // Display the default slider value
+
+// Update the current slider value (each time you drag the slider handle)
+pitchSlider.oninput = function() { 
+    pitchOutput.innerHTML = this.value;
+    updateSpeedGimbal();
+}
+
+rollSlider.oninput = function() {
+    rollOutput.innerHTML = this.value;
+    updateSpeedGimbal();
+}
+
+yawSlider.oninput = function() {
+    yawOutput.innerHTML = this.value;
+    updateSpeedGimbal();
+}
+
+
+function resetSpeedSliders(){
+    pitchSlider.value = 0;
+    pitchOutput.innerHTML = 0;
+    rollSlider.value = 0;
+    rollOutput.innerHTML = 0;
+    yawSlider.value = 0;
+    yawOutput.innerHTML = 0;
+}
+
+const resetBtn = document.getElementById('stop-button');
+resetBtn.addEventListener('click', () => {
+    resetSpeedSliders();
+    updateSpeedGimbal();
+});
+
+function updateSpeedGimbal(){
+
+    let speedState = {
+        pitch: pitchSlider.value,
+        roll: rollSlider.value,
+        yaw: yawSlider.value
+    };
+
+    console.log(`Sending speed data -> Pitch: ${speedState.pitch} | Roll: ${speedState.roll} | Yaw: ${speedState.yaw}`);
+
+    // Check if the websocket is actually connected before sending
+    if (websocket && websocket.readyState === WebSocket.OPEN) {
+        // Convert the tmpState object into a JSON string
+        const jsonString = JSON.stringify(speedState);
+        websocket.send(jsonString);
+    } else {
+        console.warn('WebSocket is not connected. Cannot send speed data.');
+    }
+}

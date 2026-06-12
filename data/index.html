@@ -12,7 +12,7 @@
     <div id="header">
         <h1>Gimbal Control</h1>
         <p id="status-text">state</p>
-    </div>
+
 
     <div id="display-panel">
         <div class="position-section">
@@ -28,37 +28,39 @@
             <p>yaw</p>
         </div>
     </div>
+    </div>
+
 
     <div id="main-panel">
-        <div class="directions-section">
-            <div class="control-section">
+        <div class="directions-section control-section">
+            <div>
                 <button id="test-button">test</button>
             </div>
-            <div class="control-section">
+            <div >
                 <button id="calibrate-button">auto-calibrate</button>
             </div>
-            <div class="control-section">
+            <div >
                 <button id="recenter-button">recenter</button>
             </div>
         </div>
 
-        <!-- <div class="directions-section">
-            <div class="control-section" id="pitch-section">
-                <button id="dec-pitch"><</button>
-                <button id="inc-pitch">></button>
-                <p>pitch</p>
+        <div class="directions-section control-section" id="speed-section">
+            <div class="slide-container" id="pitch-section">
+                <input type="range" min="0" max="360" value="0" class="slider" id="pitch-speed">
+                <p>pitch: <span id="pitch-output"></span></p>
             </div>
-            <div class="control-section" id="roll-section">
-                <button id="dec-roll"><</button>
-                <button id="inc-roll">></button>
-                <p>roll</p>
+            <div class="slide-container" id="roll-section">
+                <input type="range" min="0" max="360" value="0" class="slider" id="roll-speed">
+                <p>roll: <span id="roll-output"></span></p>
             </div>
-            <div class="control-section" id="yaw-section">
-                <button id="dec-yaw"><</button>
-                <button id="inc-yaw">></button>
-                <p>yaw</p>
+            <div class="slide-container" id="yaw-section">
+                <input type="range" min="0" max="360" value="0" class="slider" id="yaw-speed">
+                <p>yaw: <span id="yaw-output"></span></p>
             </div>
-        </div> -->
+            <div>
+                <button id="stop-button">stop/reset</button>
+            </div>
+        </div>
 
         <div class="control-section" id="precise-section">
             <div id="precise-inputs">

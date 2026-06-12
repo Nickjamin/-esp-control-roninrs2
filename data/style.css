@@ -8,6 +8,19 @@ body {
     margin: 20px;
 }
 
+button {
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 5px;
+    background-color: #ffffff;
+    color: #410000;
+}
+
+button:active {
+    background-color: #410000;
+    color: #ffffff;
+}
+
 h1 {
     color: #e20000;
     font-family: Arial, sans-serif;
@@ -55,20 +68,32 @@ p {
     background-color: #3b3b3b;
     padding: 10px;
     border-radius: 10px;
-    gap: 5px;
-}
-
-.directions-section {
-    display: flex;
-    flex-direction: row;
     gap: 10px;
-}
-
-button {
-    padding: 10px;
-    font-size: 16px;
 }
 
 #precise-inputs p {
     margin-top: 2px;
+}
+
+#speed-section{
+    display: flex;
+    flex-direction: column;
+}
+
+#speed-section p {
+    margin-top: 2px;
+    margin-bottom: 6px;
+}
+
+/* The slider itself */
+.slider {
+  width: 720px; /* Full-width */
+  height: 25px; /* Specified height */
+  opacity: 0.8; /* Set transparency (for mouse-over effects on hover) */
+  transition: opacity .4s;
+}
+
+/* Mouse-over effects */
+.slider:hover {
+  opacity: 1; /* Fully shown on mouse-over */
 }
