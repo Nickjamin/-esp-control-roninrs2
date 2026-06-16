@@ -200,7 +200,7 @@ void sendAutoCalibrationCommand(){
 }
 
 
-void SendMoveJointCommand(float pitch, float roll, float yaw, float time_sec){
+void sendMoveJointCommand(float pitch, float roll, float yaw, float time_sec){
     int16_t yaw_int = (int16_t)(yaw * 10.0f);
     int16_t roll_int = (int16_t)(roll * 10.0f);
     int16_t pitch_int = (int16_t)(pitch * 10.0f);
@@ -288,7 +288,7 @@ void sendMoveSpeedCommand(float pitch_speed, float roll_speed, float yaw_speed){
     };
 
     sendDjiFrame(packet, sizeof(packet));
-    Serial.printf("Sent Speed Cmd -> P:%.1f R:%.1f Y:%.1f T:%.1fs (%d)\n", pitch_speed, roll_speed, yaw_speed, packetSeqNum);
+    Serial.printf("Sent Speed Cmd -> P:%.1f R:%.1f Y:%.1f (%d)\n", pitch_speed, roll_speed, yaw_speed, packetSeqNum);
 }
 
 void sendTestPacket() {

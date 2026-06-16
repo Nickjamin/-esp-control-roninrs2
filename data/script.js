@@ -106,6 +106,7 @@ function initWebSocket() {
     websocket.onerror = onError;
     websocket.onmessage = onMessage;
 }
+let speedInterval;
 
 function onOpen(event) {
     console.log('Connection opened');
@@ -113,6 +114,8 @@ function onOpen(event) {
 
     resetSpeedSliders();
     updateUIPosition();
+
+    speedInterval = setInterval(updateSpeedGimbal, 400);
 }
 
 function onClose(event) {
@@ -153,7 +156,6 @@ function updateUIPosition() {
 }
 
 
-
 var pitchSlider = document.getElementById("pitch-speed");
 var rollSlider = document.getElementById("roll-speed");
 var yawSlider = document.getElementById("yaw-speed");
@@ -168,17 +170,17 @@ yawOutput.innerHTML = yawSlider.value; // Display the default slider value
 // Update the current slider value (each time you drag the slider handle)
 pitchSlider.oninput = function() { 
     pitchOutput.innerHTML = this.value;
-    updateSpeedGimbal();
+    // updateSpeedGimbal();
 }
 
 rollSlider.oninput = function() {
     rollOutput.innerHTML = this.value;
-    updateSpeedGimbal();
+    // updateSpeedGimbal();
 }
 
 yawSlider.oninput = function() {
     yawOutput.innerHTML = this.value;
-    updateSpeedGimbal();
+    // updateSpeedGimbal();
 }
 
 
@@ -194,7 +196,7 @@ function resetSpeedSliders(){
 const resetBtn = document.getElementById('stop-button');
 resetBtn.addEventListener('click', () => {
     resetSpeedSliders();
-    updateSpeedGimbal();
+    // updateSpeedGimbal();
 });
 
 function updateSpeedGimbal(){
@@ -205,13 +207,14 @@ function updateSpeedGimbal(){
         yaw: yawSlider.value
     };
 
+    if (speedState.pitch == 0 && speedState.roll == 0 && speedState.yaw == 0){
+        return;
+    }
+
     console.log(`Sending speed data -> Pitch: ${speedState.pitch} | Roll: ${speedState.roll} | Yaw: ${speedState.yaw}`);
 
-    // Check if the websocket is actually connected before sending
     if (websocket && websocket.readyState === WebSocket.OPEN) {
-        // Convert the tmpState object into a JSON string
-        const jsonString = JSON.stringify(speedState);
-        websocket.send(jsonString);
+        websocket.send(JSON.stringify(speedState));
     } else {
         console.warn('WebSocket is not connected. Cannot send speed data.');
     }

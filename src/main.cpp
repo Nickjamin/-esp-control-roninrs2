@@ -1,23 +1,23 @@
 #include <Arduino.h>
-#include "ws.h"
 #include "gimbal.h"
+#include "ap.h"
+#include "ws.h"
+#include "tcp.h"
+
 
 void setup(){
   Serial.begin(115200);
   while (!Serial) continue;
 
-  initWebServer();
   initGimbal();
-
+  initAP();
+  initWebServer();
+  initTCP();
   delay(1000);
 }
 
 void loop(){
-  
-  // handleNetworkLoop();
-
-  handleGimbalPolling();
-
   readDjiResponse();
-
+  handleGimbalPolling();
+  handleTCP();
 }

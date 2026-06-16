@@ -2,13 +2,10 @@
 #include "gimbal.h"
 
 #include <AsyncTCP.h>
-#include <WiFi.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
 #include <ArduinoJson.h>
 
-const char *ssid = "Paid Wifi";
-const char *password = "12345123";
 
 AsyncWebServer server(80);
 AsyncWebSocket ws("/ws");
@@ -51,7 +48,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
                 float yaw = doc["yaw"];
 
                 Serial.printf("Recieved -> Time: %.1f | Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", time, pitch, roll, yaw);
-                SendMoveJointCommand(pitch, roll, yaw, time);
+                sendMoveJointCommand(pitch, roll, yaw, time);
             } else {
                 float pitch = doc["pitch"];
                 float roll = doc["roll"];
@@ -64,34 +61,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
     }
 }
 
-void initWebServer() {
-    WiFi.mode(WIFI_AP);
-
-    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info)
-                 {
-        Serial.print("Device connected with MAC address: ");
-        for(int i = 0; i < 6; i++){
-            Serial.printf("%02X", info.wifi_ap_staconnected.mac[i]);
-            if(i < 5) Serial.print(":");
-        }   
-        Serial.println(); }, ARDUINO_EVENT_WIFI_AP_STACONNECTED);
-
-    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info)
-                 {
-        Serial.print("Device disconnected with MAC address: ");
-        for(int i = 0; i < 6; i++){
-            Serial.printf("%02X", info.wifi_ap_stadisconnected.mac[i]);
-            if(i < 5) Serial.print(":");
-        }   
-        Serial.println(); }, ARDUINO_EVENT_WIFI_AP_STADISCONNECTED);
-
-    if (!WiFi.softAP(ssid, password)){
-        Serial.println("Failed to start AP");
-        return;
-    }
-    Serial.printf("WiFi AP started, SSID: %s, IP: ", ssid);
-    Serial.println(WiFi.softAPIP());
-
+void initWebServer() {    
     if (!LittleFS.begin()) {
         Serial.println("LittleFS failed mounting");
     } else {
@@ -103,11 +73,11 @@ void initWebServer() {
     server.addHandler(&ws);
     server.addHandler(&events);
 
-    server.on("/heap", HTTP_GET, [](AsyncWebServerRequest *request)
-              { request->send(200, "text/plain", String(ESP.getFreeHeap())); });
+    server.on("/heap", HTTP_GET, [](AsyncWebServerRequest *request) {
+        request->send(200, "text/plain", String(ESP.getFreeHeap())); 
+    });
 
     server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
-
     server.onNotFound(onRequest);
 
     server.begin();
@@ -124,13 +94,3 @@ void sendGimbalPosition(float pitch, float roll, float yaw) {
     serializeJson(doc, jsonBuffer);
     ws.textAll(jsonBuffer);
 }
-
-// void handleNetworkLoop() {
-//     static unsigned long lastUpdate = 0;
-//     if (millis() - lastUpdate > 1000) {
-//         lastUpdate = millis();
-//         char temp[128];
-//         sprintf(temp, "Seconds since boot: %lu", millis() / 1000);
-//         events.send(temp, "time");
-//     }
-// }
