@@ -34,20 +34,29 @@ p {
 #header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     background-color: #3b3b3b;
-    gap: 10vw;
+    gap: 10px;
     padding: 20px;
     border-radius: 10px;
-    margin-bottom: 20px;
+    margin: 20px;
+    width: 750px;
 }
 
 #display-panel {
     display: flex;
     flex-direction: row;
+    justify-content: space-between;
     background-color: #410000;
-    gap: 10vw;
-    padding: 20px;
+    width: 300px;
+    /* padding: 15px; */
     border-radius: 10px;
+}
+
+#display-panel > div {
+    width: 80px; /* Forces a strict, non-dynamic width */
+    text-align: center; /* Keeps the text centered inside its rigid box */
+    /* overflow: hidden; */ /* Optional: prevents long text from breaking the box */
 }
 
 #main-panel {

@@ -142,6 +142,7 @@ function handleReality(data) {
     gimbalState.pitch = data.pitch;
     gimbalState.roll = data.roll;
     gimbalState.yaw = data.yaw;
+    console.log("P: " + data.pitch + "  R: " + data.roll + "  Y: " + data.yaw );
     updateUIPosition();
 }
 
@@ -150,9 +151,13 @@ function updateUIPosition() {
     const rollDisplay = document.getElementById('roll-display');
     const yawDisplay = document.getElementById('yaw-display');
 
-    pitchDisplay.innerHTML = gimbalState.pitch;
-    rollDisplay.innerHTML = gimbalState.roll;
-    yawDisplay.innerHTML = gimbalState.yaw;
+    let pitchStr = gimbalState.pitch.toFixed(1).padStart(6, '\u00A0');
+    let rollStr  = gimbalState.roll.toFixed(1).padStart(6, '\u00A0');
+    let yawStr   = gimbalState.yaw.toFixed(1).padStart(6, '\u00A0');
+
+    pitchDisplay.innerText = pitchStr;
+    rollDisplay.innerText = rollStr;
+    yawDisplay.innerText = yawStr;
 }
 
 

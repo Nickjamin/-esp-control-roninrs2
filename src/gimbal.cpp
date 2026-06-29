@@ -82,27 +82,59 @@ void sendDjiFrame(uint8_t *buffer, uint16_t length) {
 
 void readDjiResponse() {
     CanFrame rxFrame;
+    while (ESP32Can.readFrame(rxFrame, 0)) {
+        if (rxFrame.identifier == 0x222) {
+            
+            for (int i = 0; i < rxFrame.data_length_code; i++) {
+                uint8_t incomingByte = rxFrame.data[i];
 
-    if (ESP32Can.readFrame(rxFrame, 0)) {
-        if (rxFrame.identifier == 0x222){
-            // 1. Accumulate incoming bytes into the buffer
-            for (int i = 0; i < rxFrame.data_length_code; i++){
-                rxBuffer[rxIndex++] = rxFrame.data[i];
+                if (rxIndex == 0 && incomingByte != 0xAA) {
+                    continue; 
+                }
+
+                // Prevent buffer overflow memory corruption
+                if (rxIndex < sizeof(rxBuffer)) {
+                    rxBuffer[rxIndex++] = incomingByte;
+                }
             }
 
-            // 2. If this is the start of a new packet, figure out how long it should be
-            if (rxIndex >= 3 && rxBuffer[0] == 0xAA && expectedLength == 0){
+            // 2. Figure out how long the packet should be
+            if (rxIndex >= 3 && expectedLength == 0) {
                 expectedLength = rxBuffer[1] | ((rxBuffer[2] & 0x03) << 8);
+                
+                // Sanity check length. If it's wildly out of bounds, abort and reset.
+                if (expectedLength > sizeof(rxBuffer)) {
+                    rxIndex = 0;
+                    expectedLength = 0;
+                    continue; 
+                }
             }
 
             // 3. Wait until we have received the FULL packet before parsing
-            if (expectedLength > 0 && rxIndex >= expectedLength){
+            if (expectedLength > 0 && rxIndex >= expectedLength) {
+                
+                // Use CRC to check for corrupted packages
+                uint32_t calculatedCrc = dji_crc32_init();
+                calculatedCrc = dji_crc32_update(calculatedCrc, rxBuffer, expectedLength - 4); 
+                calculatedCrc = dji_crc32_finalize(calculatedCrc);
+
+                uint32_t packetCrc = rxBuffer[expectedLength - 4] | 
+                                    (rxBuffer[expectedLength - 3] << 8) | 
+                                    (rxBuffer[expectedLength - 2] << 16) | 
+                                    (rxBuffer[expectedLength - 1] << 24);
+
+                if (calculatedCrc != packetCrc) {
+                    rxIndex = 0;
+                    expectedLength = 0;
+                    continue; 
+                }
+
                 // Byte 14 is the return code. 0x00 means success.
-                if (rxBuffer[14] != 0x00){
+                if (rxBuffer[14] != 0x00) {
                     Serial.printf("Gimbal returned error code: 0x%02X for CmdID 0x%02X\n", rxBuffer[14], rxBuffer[13]);
-                }else{
+                } else {
                     // Check if this is the response to Obtain Gimbal Information (CmdSet 0x0E, CmdID 0x02)
-                    if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02){
+                    if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02) {
                         // Byte 15 tells us if the data is ready (0x02 = Joint Angle ready, 0x00 = Not ready)
                         if (rxBuffer[15] == 0x02) {
                             int16_t yaw_raw = (rxBuffer[17] << 8) | rxBuffer[16];
@@ -114,10 +146,10 @@ void readDjiResponse() {
                             float pitch = pitch_raw / 10.0f;
 
                             sendGimbalPosition(pitch, roll, yaw);
-                            // Serial.printf("Angles -> Yaw: %6.1f, Roll: %5.1f, Pitch: %4.1f  \n", yaw, roll, pitch);
+                        } else {
+                            // Added Debugging: Tells you if the Gimbal acknowledged the request, but isn't sending data.
+                            Serial.println("Warning: Gimbal OK'd request, but Data is NOT steady (Byte 15 != 0x02)");
                         }
-                    } else {
-                        // Serial.printf("Gimbal successfully executed CmdID: 0x%02X\n", rxBuffer[13]);
                     }
                 }
 
@@ -128,6 +160,7 @@ void readDjiResponse() {
         }
     }
 }
+
 
 void requestGimbalJointAngles() {
     packetSeqNum++;
@@ -313,11 +346,12 @@ void sendTestPacket() {
 }
 
 unsigned long lastGimbalPoll = 0;
-const unsigned long RONIN_POLL_INTERVA = 1000;
+const unsigned long RONIN_POLL_INTERVA = 50;
 
 void handleGimbalPolling(){
     if (millis() - lastGimbalPoll > RONIN_POLL_INTERVA) {
         lastGimbalPoll = millis();
         requestGimbalJointAngles();
+        // Serial.println("asking for position...");
     }
 }

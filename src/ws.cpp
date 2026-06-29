@@ -42,20 +42,20 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
                     sendTestPacket();
                 }
             } else if (doc["time"]){
-                float time = doc["time"];
-                float pitch = doc["pitch"];
-                float roll = doc["roll"];
-                float yaw = doc["yaw"];
+                int8_t time = doc["time"] ;
+                int16_t pitch = doc["pitch"];
+                int16_t roll = doc["roll"];
+                int16_t yaw = doc["yaw"];
 
                 Serial.printf("Recieved -> Time: %.1f | Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", time, pitch, roll, yaw);
-                // sendMoveJointCommand(pitch, roll, yaw, time);
+                sendMoveJointCommand(pitch * 10, roll * 10, yaw * 10, time * 10);
             } else {
-                float pitch = doc["pitch"];
-                float roll = doc["roll"];
-                float yaw = doc["yaw"];
+                int16_t pitch = doc["pitch"];
+                int16_t roll = doc["roll"];
+                int16_t yaw = doc["yaw"];
 
-                Serial.printf("Recieved Speed->  Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", time, pitch, roll, yaw);
-                // sendMoveSpeedCommand(pitch, roll, yaw);
+                Serial.printf("Recieved Speed->  Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", pitch, roll, yaw);
+                sendMoveSpeedCommand(pitch * 10, roll * 10, yaw * 10);
             }
         }
     }
@@ -85,6 +85,12 @@ void initWebServer() {
 }
 
 void sendGimbalPosition(float pitch, float roll, float yaw) {
+
+    if (ws.count() == 0){
+        // Serial.println("no client to send position!");
+        return;
+    }
+
     JsonDocument doc;
     doc["pitch"] = pitch;
     doc["roll"] = roll;
@@ -93,4 +99,5 @@ void sendGimbalPosition(float pitch, float roll, float yaw) {
     char jsonBuffer[128];
     serializeJson(doc, jsonBuffer);
     ws.textAll(jsonBuffer);
+    
 }
