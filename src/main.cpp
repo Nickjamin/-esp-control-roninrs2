@@ -17,7 +17,7 @@ void setup(){
 }
 
 void loop(){
-  readDjiResponse();
-  handleGimbalPolling();
+  // readDjiResponse();
+  // handleGimbalPolling();
   handleTCP();
 }

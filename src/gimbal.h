@@ -10,8 +10,8 @@ void readDjiResponse();
 void requestGimbalJointAngles();
 void sendRecenterCommand();
 void sendAutoCalibrationCommand();
-void sendMoveJointCommand(float pitch, float roll, float yaw, float time_sec);
-void sendMoveSpeedCommand(float pitch_speed, float roll_speed, float yaw_speed);
+void sendMoveJointCommand(int16_t pitch, int16_t roll, int16_t yaw, uint8_t time_sec);
+void sendMoveSpeedCommand(int16_t pitch_speed, int16_t roll_speed, int16_t yaw_speed);
 
 void sendTestPacket();
 
