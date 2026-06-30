@@ -3,6 +3,7 @@
 #include "ws.h"
 #include <ESP32-TWAI-CAN.hpp>
 
+
 uint8_t rxBuffer[128];
 int rxIndex = 0;
 int expectedLength = 0;
@@ -103,7 +104,7 @@ void readDjiResponse() {
                 expectedLength = rxBuffer[1] | ((rxBuffer[2] & 0x03) << 8);
                 
                 // Sanity check length. If it's wildly out of bounds, abort and reset.
-                if (expectedLength > sizeof(rxBuffer)) {
+                if (expectedLength < 16 || expectedLength > sizeof(rxBuffer)) {
                     rxIndex = 0;
                     expectedLength = 0;
                     continue; 
@@ -160,7 +161,6 @@ void readDjiResponse() {
         }
     }
 }
-
 
 void requestGimbalJointAngles() {
     packetSeqNum++;
@@ -312,7 +312,7 @@ void sendMoveSpeedCommand(int16_t pitch_speed, int16_t roll_speed, int16_t yaw_s
 
     sendDjiFrame(packet, sizeof(packet));
     // Serial.printf("Sent Speed Cmd -> P:%.1f R:%.1f Y:%.1f (%d)\n", pitch_speed / 10.0f, roll_speed / 10.0f, yaw_speed / 10.0f, packetSeqNum);
-    }
+}
 
 void sendTestPacket() {
     int totalBytes = sizeof(testPacket);
@@ -343,15 +343,4 @@ void sendTestPacket() {
     }
 
     Serial.println("...full test packet sent");
-}
-
-unsigned long lastGimbalPoll = 0;
-const unsigned long RONIN_POLL_INTERVA = 50;
-
-void handleGimbalPolling(){
-    if (millis() - lastGimbalPoll > RONIN_POLL_INTERVA) {
-        lastGimbalPoll = millis();
-        requestGimbalJointAngles();
-        // Serial.println("asking for position...");
-    }
 }

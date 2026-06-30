@@ -1,0 +1,79 @@
+#include "usb.h"
+#include "gimbal.h"
+
+#pragma pack(push, 1) 
+struct GimbalCommand {
+    uint8_t start_byte;
+    uint8_t cmd_id;
+    int16_t pitch;
+    int16_t roll;
+    int16_t yaw;
+    uint8_t time;
+    uint8_t checksum;
+};
+#pragma pack(pop)
+
+GimbalCommand incomingCmd;
+
+void processData(uint8_t* buffer) {
+    uint8_t calculated_checksum = 0;
+    for (int i = 1; i < sizeof(GimbalCommand) - 1; i++) {
+        calculated_checksum += buffer[i];
+    }
+
+    if (calculated_checksum != buffer[sizeof(GimbalCommand) - 1]) {
+        Serial.println("Serial Warning: Checksum failed.");
+        uint8_t nack[sizeof(GimbalCommand)] = {0};
+        USBSerial.write(nack, sizeof(GimbalCommand));
+        return; 
+    }
+
+    // Echo bouce for latency test with matlab
+    USBSerial.write(buffer,sizeof(GimbalCommand));
+
+    memcpy(&incomingCmd, buffer, sizeof(GimbalCommand)); 
+
+    switch (incomingCmd.cmd_id) {
+        case 1: sendAutoCalibrationCommand(); break;
+        case 2: sendRecenterCommand(); break;
+        case 3: sendTestPacket(); break;
+        case 4: sendMoveSpeedCommand(incomingCmd.pitch, incomingCmd.roll, incomingCmd.yaw); break;
+        case 5: sendMoveJointCommand(incomingCmd.pitch, incomingCmd.roll, incomingCmd.yaw, incomingCmd.time); break;
+        default: break;
+    }
+}
+
+void handleUSB() {
+    // Static variables persist their values across function calls.
+    // This allows us to exit the function and yield the CPU if a packet is only half-arrived.
+    static uint8_t rxBuffer[sizeof(GimbalCommand)];
+    static uint8_t rxIndex = 0;
+    static bool waitingForHeader = true;
+
+    // Drain the hardware serial FIFO buffer as fast as possible
+    while (USBSerial.available() > 0) {
+        uint8_t incomingByte = USBSerial.read();
+
+        if (waitingForHeader) {
+            // State 1: Hunting for the sync byte
+            if (incomingByte == 0xFF) { 
+                rxIndex = 0;
+                rxBuffer[rxIndex++] = incomingByte;
+                waitingForHeader = false; // Lock onto the stream
+            }
+        } else {
+            // State 2: Collecting the payload
+            rxBuffer[rxIndex++] = incomingByte;
+
+            // State 3: Packet complete
+            if (rxIndex >= sizeof(GimbalCommand)) {
+                // Fire it off to your CRC checker and CAN bus
+                processData(rxBuffer);
+                
+                // Reset the state machine to hunt for the next packet
+                waitingForHeader = true;
+                rxIndex = 0;
+            }
+        }
+    }
+}

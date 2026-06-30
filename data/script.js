@@ -5,7 +5,7 @@ let gimbalState = {
 };
 
 let tmpState = {
-    time: 1,
+    time: 0.1,
     pitch: 0,
     roll: 0,
     yaw: 0
@@ -54,20 +54,21 @@ const preciseBtn = document.getElementById('precise-button');
 
 // Helper function to parse input and call send function
 function applyPreciseSettings() {
-    const tmpPitch = parseFloat(inputPitch.value);
+const tmpPitch = parseFloat(inputPitch.value);
     const tmpRoll = parseFloat(inputRoll.value);
     const tmpYaw = parseFloat(inputYaw.value);
+    const tmpTime = parseFloat(inputTime.value) || 0;
 
-    if (!isNaN(tmpPitch)) tmpState.pitch = tmpPitch;
-    if (!isNaN(tmpRoll)) tmpState.roll = tmpRoll;
-    if (!isNaN(tmpYaw)) tmpState.yaw = tmpYaw;
+    // Scale by 10 and round to nearest integer to avoid floating point errors
+    if (!isNaN(tmpPitch)) tmpState.pitch = Math.round(tmpPitch * 10);
+    if (!isNaN(tmpRoll)) tmpState.roll = Math.round(tmpRoll * 10);
+    if (!isNaN(tmpYaw)) tmpState.yaw = Math.round(tmpYaw * 10);
     
-    const tmpTime = parseFloat(inputTime.value) || 1; 
-    tmpState.time = gimbalState.time= tmpTime;
+    tmpState.time = Math.round(tmpTime * 10);
 
-    inputPitch.value = "";
-    inputRoll.value = "";
-    inputYaw.value = ""; 
+    // inputPitch.value = "";
+    // inputRoll.value = "";
+    // inputYaw.value = ""; 
 
     resetSpeedSliders();
     updateGimbal();
@@ -207,9 +208,9 @@ resetBtn.addEventListener('click', () => {
 function updateSpeedGimbal(){
 
     let speedState = {
-        pitch: pitchSlider.value,
-        roll: rollSlider.value,
-        yaw: yawSlider.value
+        pitch: Math.round(parseFloat(pitchSlider.value) * 10),
+        roll: Math.round(parseFloat(rollSlider.value) * 10),
+        yaw: Math.round(parseFloat(yawSlider.value) * 10)
     };
 
     if (speedState.pitch == 0 && speedState.roll == 0 && speedState.yaw == 0){

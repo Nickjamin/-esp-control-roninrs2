@@ -46,16 +46,15 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
                 int16_t pitch = doc["pitch"];
                 int16_t roll = doc["roll"];
                 int16_t yaw = doc["yaw"];
-
-                Serial.printf("Recieved -> Time: %.1f | Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", time, pitch, roll, yaw);
-                sendMoveJointCommand(pitch * 10, roll * 10, yaw * 10, time * 10);
+                Serial.printf("Recieved Move-> Time: %.1d | Pitch: %.1d | Roll: %.1d | Yaw: %.1d\n", time, pitch, roll, yaw);
+                sendMoveJointCommand(pitch, roll, yaw, time);
             } else {
                 int16_t pitch = doc["pitch"];
                 int16_t roll = doc["roll"];
                 int16_t yaw = doc["yaw"];
 
-                Serial.printf("Recieved Speed->  Pitch: %.1f | Roll: %.1f | Yaw: %.1f\n", pitch, roll, yaw);
-                sendMoveSpeedCommand(pitch * 10, roll * 10, yaw * 10);
+                Serial.printf("Recieved Speed->  Pitch: %.1d | Roll: %.1d | Yaw: %.1d\n", pitch, roll, yaw);
+                sendMoveSpeedCommand(pitch, roll, yaw);
             }
         }
     }
