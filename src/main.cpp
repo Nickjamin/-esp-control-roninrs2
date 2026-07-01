@@ -6,12 +6,17 @@
 #include "udp.h"
 #include "usb.h"
 
-
+TaskHandle_t CanRxTaskHandle;
 TaskHandle_t ControlTaskHandle;
 TaskHandle_t WebTaskHandle;
 
-
 const TickType_t xPollFrequency = 5 / portTICK_PERIOD_MS; // 5ms for control loop cycle
+
+void canRxTask(void * parameter) {
+  for(;;){
+    readDjiResponse();
+  }
+}
 
 void controlLoopTask(void * parameter){
 
@@ -21,8 +26,6 @@ void controlLoopTask(void * parameter){
 
   for(;;){
     handleUSB();
-
-    readDjiResponse();
 
     if (requestToggle){
       requestGimbalJointAngles(); 
@@ -63,14 +66,6 @@ void telemetryTask(void * parameter){
       xSemaphoreGive(telemetryMutex);
     }
 
-      if (currentTelemetry.att_updated) {
-        local_pitch_att = currentTelemetry.att_pitch;
-        local_roll_att = currentTelemetry.att_roll;
-        local_yaw_att = currentTelemetry.att_yaw;
-        send_attitudes = true;
-        currentTelemetry.att_updated = false;
-      }
-
     if (send_joints) {
         sendGimbalJointPosition(local_pitch, local_roll, local_yaw);
         send_joints = false;
@@ -80,7 +75,8 @@ void telemetryTask(void * parameter){
         sendGimbalAttitudePosition(local_pitch_att, local_roll_att, local_yaw_att);
         send_attitudes = false;
     }
-    vTaskDelay(10 / portTICK_PERIOD_MS);
+    
+    vTaskDelay(50 / portTICK_PERIOD_MS);
   }
 }
 
@@ -102,12 +98,15 @@ void setup(){
 
   telemetryMutex = xSemaphoreCreateMutex();
 
+  xTaskCreatePinnedToCore(canRxTask, "CAN_RX", 10000, NULL, 3, &CanRxTaskHandle, 1);
+
   xTaskCreatePinnedToCore(controlLoopTask, "Control", 10000, NULL, 2, &ControlTaskHandle, 1);
 
   xTaskCreatePinnedToCore(telemetryTask, "Telemetry", 10000, NULL, 1, &WebTaskHandle, 0);
 }
 
 void loop(){
+  cleanupWebSockets();
   vTaskDelay(1000 / portTICK_PERIOD_MS);
 }
 

@@ -82,99 +82,136 @@ void sendDjiFrame(uint8_t *buffer, uint16_t length) {
         bytesSent += bytesToSend;
     }
 }
+
 void readDjiResponse() {
     CanFrame rxFrame;
-    while (ESP32Can.readFrame(rxFrame, 0)) {
-        if (rxFrame.identifier == 0x222) { // DJI CAN Tx ID [cite: 127]
+    
+    // Timeout safeguard: clear a hung buffer if the bus drops a packet halfway
+    static uint32_t lastRxTime = 0;
+    if (rxIndex > 0 && (millis() - lastRxTime > 20)) {
+        rxIndex = 0;
+        expectedLength = 0;
+    }
+
+    // Lambda to slide the buffer to the next potential SOF instead of throwing it all away
+    auto shiftBufferToNextSOF = []() {
+        int nextSOF = -1;
+        for (int j = 1; j < rxIndex; j++) {
+            if (rxBuffer[j] == 0xAA) {
+                nextSOF = j;
+                break;
+            }
+        }
+        if (nextSOF != -1) {
+            int newLen = rxIndex - nextSOF;
+            memmove(rxBuffer, rxBuffer + nextSOF, newLen);
+            rxIndex = newLen;
+        } else {
+            rxIndex = 0;
+        }
+        expectedLength = 0;
+    };
+
+    while (ESP32Can.readFrame(rxFrame, portMAX_DELAY)) {
+        lastRxTime = millis();
+
+        if (rxFrame.identifier == 0x222) { // DJI CAN Tx ID
             
-            // Loop through each byte in the 8-byte CAN frame
             for (int i = 0; i < rxFrame.data_length_code; i++) {
                 uint8_t incomingByte = rxFrame.data[i];
 
-                // 1. Wait for Start of Frame (0xAA) 
-                if (rxIndex == 0 && incomingByte != 0xAA) {
-                    continue; 
-                }
+                if (rxIndex == 0 && incomingByte != 0xAA) continue;
 
-                // 2. Prevent buffer overflow memory corruption
                 if (rxIndex < sizeof(rxBuffer)) {
                     rxBuffer[rxIndex++] = incomingByte;
                 } else {
-                    // If we somehow overflow, reset and start looking for 0xAA again
-                    rxIndex = 0;
-                    expectedLength = 0;
-                    continue; 
+                    // Hard overflow. The sliding window failed to catch garbage. Reset.
+                    Serial.println("hard overflow, reseting reading");
+                    rxIndex = 0; 
+                    continue;
                 }
 
-                // 3. Figure out how long the packet should be the moment we have 3 bytes
-                if (rxIndex == 3 && expectedLength == 0) {
-                    // Extract 10-bit length (LSB first) 
+                // Buffer Evaluation Loop (Sliding Window)
+                bool reevaluate = true;
+                while (reevaluate && rxIndex > 0) {
+                    reevaluate = false;
+
+                    // 1. Need at least 3 bytes to determine the length
+                    if (rxIndex < 3) break;
+
                     expectedLength = rxBuffer[1] | ((rxBuffer[2] & 0x03) << 8);
-                    
-                    // Sanity check length. If it's wildly out of bounds, abort and reset.
-                    if (expectedLength < 8 || expectedLength > sizeof(rxBuffer)) {
-                        Serial.println(">>NO! Garbage length detected.");
-                        Serial.printf("%02X ", rxBuffer);
-                        rxIndex = 0;
-                        expectedLength = 0;
-                        continue; 
+
+                    // Sanity check: DJI headers are a minimum of 12 bytes
+                    if (expectedLength < 12 || expectedLength > sizeof(rxBuffer)) {
+                        shiftBufferToNextSOF();
+                        reevaluate = true; 
+                        continue;
                     }
-                }
 
-                // 4. Check if we have received the FULL packet
-                if (expectedLength > 0 && rxIndex == expectedLength) {
-                    
-                    // Use CRC to check for corrupted packages
-                    uint32_t calculatedCrc = dji_crc32_init();
-                    calculatedCrc = dji_crc32_update(calculatedCrc, rxBuffer, expectedLength - 4); 
-                    calculatedCrc = dji_crc32_finalize(calculatedCrc);
+                    // 2. Need 12 bytes to check the Header CRC16
+                    if (rxIndex < 12) break;
 
-                    uint32_t packetCrc = rxBuffer[expectedLength - 4] | 
-                                        (rxBuffer[expectedLength - 3] << 8) | 
-                                        (rxBuffer[expectedLength - 2] << 16) | 
-                                        (rxBuffer[expectedLength - 1] << 24);
+                    uint16_t calcCrc = dji_crc16_init();
+                    calcCrc = dji_crc16_update(calcCrc, rxBuffer, 10);
+                    calcCrc = dji_crc16_finalize(calcCrc);
+                    uint16_t packetCrc = rxBuffer[10] | (rxBuffer[11] << 8);
 
-                    if (calculatedCrc == packetCrc) {
-                        
+                    if (calcCrc != packetCrc) {
+                        // False SOF sync. Header is corrupt. Slide window.
+                        Serial.println("False SOF sync, sliding window");
+                        shiftBufferToNextSOF();
+                        reevaluate = true;
+                        continue;
+                    }
+
+                    // 3. Need the whole packet to verify Payload CRC32
+                    if (rxIndex < expectedLength) break;
+
+                    uint32_t calcCrc32 = dji_crc32_init();
+                    calcCrc32 = dji_crc32_update(calcCrc32, rxBuffer, expectedLength - 4); 
+                    calcCrc32 = dji_crc32_finalize(calcCrc32);
+
+                    uint32_t packetCrc32 = rxBuffer[expectedLength - 4] | 
+                                          (rxBuffer[expectedLength - 3] << 8) | 
+                                          (rxBuffer[expectedLength - 2] << 16) | 
+                                          (rxBuffer[expectedLength - 1] << 24);
+
+                    if (calcCrc32 == packetCrc32) {
                         // Byte 14 is the return code. 0x00 means success.
                         if (rxBuffer[14] != 0x00) {
                             Serial.printf("Gimbal returned error code: 0x%02X for CmdID 0x%02X\n", rxBuffer[14], rxBuffer[13]);
-                        } else {
-                            // Check if this is the response to Obtain Gimbal Information (CmdSet 0x0E, CmdID 0x02)
-                            if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02) {
+                        } else if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02) {
+                            
+                            int16_t yaw_raw   = (rxBuffer[17] << 8) | rxBuffer[16];
+                            int16_t roll_raw  = (rxBuffer[19] << 8) | rxBuffer[18];
+                            int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
 
-                                // Byte 15 tells us if the data is ready (0x02 = Joint Angle ready, 0x01 = Attitude)
+                            if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
                                 if (rxBuffer[15] == 0x02) {
-                                    int16_t yaw_raw = (rxBuffer[17] << 8) | rxBuffer[16];
-                                    int16_t roll_raw = (rxBuffer[19] << 8) | rxBuffer[18];
-                                    int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
-
-                                    if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
-                                        currentTelemetry.pitch = pitch_raw / 10.0f;
-                                        currentTelemetry.roll = roll_raw / 10.0f;
-                                        currentTelemetry.yaw = yaw_raw / 10.0f;
-                                        currentTelemetry.joints_updated = true;
-                                        xSemaphoreGive(telemetryMutex);
-                                    }
+                                    currentTelemetry.pitch = pitch_raw / 10.0f;
+                                    currentTelemetry.roll = roll_raw / 10.0f;
+                                    currentTelemetry.yaw = yaw_raw / 10.0f;
+                                    currentTelemetry.joints_updated = true;
                                 } else if (rxBuffer[15] == 0x01) {
-                                    int16_t yaw_raw = (rxBuffer[17] << 8) | rxBuffer[16];
-                                    int16_t roll_raw = (rxBuffer[19] << 8) | rxBuffer[18];
-                                    int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
-
-                                    if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
-                                        currentTelemetry.att_pitch = pitch_raw / 10.0f;
-                                        currentTelemetry.att_roll = roll_raw / 10.0f;
-                                        currentTelemetry.att_yaw = yaw_raw / 10.0f;
-                                        currentTelemetry.att_updated = true;
-                                        xSemaphoreGive(telemetryMutex);
-                                    }
+                                    currentTelemetry.att_pitch = pitch_raw / 10.0f;
+                                    currentTelemetry.att_roll  = roll_raw / 10.0f;
+                                    currentTelemetry.att_yaw   = yaw_raw / 10.0f;
+                                    currentTelemetry.att_updated = true;
                                 }
+                                xSemaphoreGive(telemetryMutex);
                             }
                         }
+                    } else {
+                        // A legitimate frame that got corrupted. Drop it.
+                        Serial.print(">>Corrupted frame: ");
+                        for(int i = 0; i < rxIndex; i++){
+                            Serial.printf("%02X ", rxBuffer[i]);
+                        }
+                        Serial.println();
+                        // Do not slide window here, the header was valid. 
                     }
-
-                    // 5. Reset the buffer state for the next packet IMMEDIATELY, 
-                    // allowing the `for` loop to seamlessly process the next bytes in the CAN frame.
+                    
+                    // Clean up state machine for the next packet
                     rxIndex = 0;
                     expectedLength = 0;
                 }
