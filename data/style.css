@@ -36,14 +36,29 @@ p {
     align-items: center;
     justify-content: space-between;
     background-color: #3b3b3b;
-    gap: 10px;
-    padding: 20px;
+    padding: 0px 20px;
     border-radius: 10px;
-    margin: 20px;
+    /* margin: 20px; */
     width: 750px;
 }
 
-#display-panel {
+.header-spacer {
+    width: 100px;
+}
+
+#display-section{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* border-color: #3b3b3b;
+    border-width: 5px;
+    padding: 10px;
+    border-radius: 10px;
+    border-style: solid; */
+    width: 750px;
+}
+
+.display-panel {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -53,7 +68,7 @@ p {
     border-radius: 10px;
 }
 
-#display-panel > div {
+.display-panel > div {
     width: 80px; /* Forces a strict, non-dynamic width */
     text-align: center; /* Keeps the text centered inside its rigid box */
     /* overflow: hidden; */ /* Optional: prevents long text from breaking the box */

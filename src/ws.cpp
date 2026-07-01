@@ -25,8 +25,8 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
 
         if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
             JsonDocument doc;
-
-            DeserializationError err = deserializeJson(doc, (char *)data);
+            if (len > 256) return;
+            DeserializationError err = deserializeJson(doc, (char *)data, len); // Do I need the len?
             if (err) {
                 Serial.print(F("deserializeJson() failed: "));
                 Serial.println(err.f_str());
@@ -83,7 +83,8 @@ void initWebServer() {
     Serial.println("Server Started");
 }
 
-void sendGimbalPosition(float pitch, float roll, float yaw) {
+void sendGimbalJointPosition(float pitch, float roll, float yaw) {
+    // Serial.print("sedning joitnts");
 
     if (ws.count() == 0){
         // Serial.println("no client to send position!");
@@ -94,6 +95,25 @@ void sendGimbalPosition(float pitch, float roll, float yaw) {
     doc["pitch"] = pitch;
     doc["roll"] = roll;
     doc["yaw"] = yaw;
+
+    char jsonBuffer[128];
+    serializeJson(doc, jsonBuffer);
+    ws.textAll(jsonBuffer);
+    
+}
+
+void sendGimbalAttitudePosition(float pitch, float roll, float yaw) {
+    // Serial.print("sedning attitdes");
+
+    if (ws.count() == 0){
+        // Serial.println("no client to send position!");
+        return;
+    }
+
+    JsonDocument doc;
+    doc["att_pitch"] = pitch;
+    doc["att_roll"] = roll;
+    doc["att_yaw"] = yaw;
 
     char jsonBuffer[128];
     serializeJson(doc, jsonBuffer);

@@ -2,4 +2,5 @@
 #include <Arduino.h>
 
 void initWebServer();
-void sendGimbalPosition(float pitch, float roll, float yaw);
+void sendGimbalJointPosition(float pitch, float roll, float yaw);
+void sendGimbalAttitudePosition(float pitch, float roll, float yaw) ;

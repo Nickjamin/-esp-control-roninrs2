@@ -10,26 +10,44 @@
 
 <body>
     <div id="header">
+        <p class="header-spacer"></p>
         <h1>Gimbal Control</h1>
-        <p id="status-text">state</p>
-
-
-    <div id="display-panel">
-        <div class="position-section">
-            <p id="pitch-display">__</p>
-            <p>pitch</p>
-        </div>
-        <div class="position-section">
-            <p id="roll-display">__</p>
-            <p>roll</p>
-        </div>
-        <div class="position-section">
-            <p id="yaw-display">__</p>
-            <p>yaw</p>
-        </div>
-    </div>
+        <p class="header-spacer" id="status-text">state</p>
     </div>
 
+
+    <div id="display-section">
+        <div class="display-panel">
+            <div class="position-section">
+                <p id="pitch-display">__</p>
+                <p>pitch</p>
+            </div>
+            <div class="position-section">
+                <p id="roll-display">__</p>
+                <p>roll</p>
+            </div>
+            <div class="position-section">
+                <p id="yaw-display">__</p>
+                <p>yaw</p>
+            </div>
+            <p>joint angle</p>
+        </div>
+        <div class="display-panel">
+            <div class="position-section">
+                <p id="pitch-attitude">__</p>
+                <p>pitch</p>
+            </div>
+            <div class="position-section">
+                <p id="roll-attitude">__</p>
+                <p>roll</p>
+            </div>
+            <div class="position-section">
+                <p id="yaw-attitude">__</p>
+                <p>yaw</p>
+            </div>
+            <p>attitude angle</p>
+        </div>
+    </div>
 
     <div id="main-panel">
         <div class="directions-section control-section">

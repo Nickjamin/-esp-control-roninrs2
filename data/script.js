@@ -4,6 +4,12 @@ let gimbalState = {
     yaw: 0
 };
 
+let gimbalAttitude = {
+    pitch: 0,
+    roll: 0,
+    yaw: 0
+}
+
 let tmpState = {
     time: 0.1,
     pitch: 0,
@@ -66,10 +72,6 @@ const tmpPitch = parseFloat(inputPitch.value);
     
     tmpState.time = Math.round(tmpTime * 10);
 
-    // inputPitch.value = "";
-    // inputRoll.value = "";
-    // inputYaw.value = ""; 
-
     resetSpeedSliders();
     updateGimbal();
 }
@@ -114,7 +116,8 @@ function onOpen(event) {
     setStatus('Connected');
 
     resetSpeedSliders();
-    updateUIPosition();
+    updateJointUI(0,0,0);
+    updateAttitudeUI(0,0,0);
 
     speedInterval = setInterval(updateSpeedGimbal, 400);
 }
@@ -131,36 +134,40 @@ function onError(event) {
 }
 
 function onMessage(event) {
-    const data = JSON.parse(event.data);
-    handleReality(data);
+    let data;
+    try {
+        data = JSON.parse(event.data);
+    } catch (e) {
+        console.error("Garbage JSON received:", event.data);
+        return;
+    }
+
+    // 1. Check for Joint Data
+    if (data.pitch !== undefined) {
+        console.log(`Joints -> P: ${data.pitch}  R: ${data.roll}  Y: ${data.yaw}`);
+        updateJointUI(data.pitch, data.roll, data.yaw);
+    }
+
+    // 2. Check for Attitude Data
+    if (data.att_pitch !== undefined) {
+        console.log(`Attitude -> A_P: ${data.att_pitch}  A_R: ${data.att_roll}  A_Y: ${data.att_yaw}`);
+        updateAttitudeUI(data.att_pitch, data.att_roll, data.att_yaw);
+    }
+};
+
+function updateJointUI(pitch, roll, yaw) {
+    document.getElementById('pitch-display').innerText = pitch.toFixed(1);
+    document.getElementById('roll-display').innerText  = roll.toFixed(1);
+    document.getElementById('yaw-display').innerText   = yaw.toFixed(1);
 }
 
+function updateAttitudeUI(att_pitch, att_roll, att_yaw) {
+    document.getElementById('pitch-attitude').innerText = att_pitch.toFixed(1);
+    document.getElementById('roll-attitude').innerText  = att_roll.toFixed(1);
+    document.getElementById('yaw-attitude').innerText   = att_yaw.toFixed(1);
+}
 // Start the connection when the page loads
 window.addEventListener('load', initWebSocket);
-
-// Update the display values (they only track real time values)
-function handleReality(data) {
-    gimbalState.pitch = data.pitch;
-    gimbalState.roll = data.roll;
-    gimbalState.yaw = data.yaw;
-    console.log("P: " + data.pitch + "  R: " + data.roll + "  Y: " + data.yaw );
-    updateUIPosition();
-}
-
-function updateUIPosition() {
-    const pitchDisplay = document.getElementById('pitch-display');
-    const rollDisplay = document.getElementById('roll-display');
-    const yawDisplay = document.getElementById('yaw-display');
-
-    let pitchStr = gimbalState.pitch.toFixed(1).padStart(6, '\u00A0');
-    let rollStr  = gimbalState.roll.toFixed(1).padStart(6, '\u00A0');
-    let yawStr   = gimbalState.yaw.toFixed(1).padStart(6, '\u00A0');
-
-    pitchDisplay.innerText = pitchStr;
-    rollDisplay.innerText = rollStr;
-    yawDisplay.innerText = yawStr;
-}
-
 
 var pitchSlider = document.getElementById("pitch-speed");
 var rollSlider = document.getElementById("roll-speed");
@@ -176,17 +183,17 @@ yawOutput.innerHTML = yawSlider.value; // Display the default slider value
 // Update the current slider value (each time you drag the slider handle)
 pitchSlider.oninput = function() { 
     pitchOutput.innerHTML = this.value;
-    // updateSpeedGimbal();
+    updateSpeedGimbal();
 }
 
 rollSlider.oninput = function() {
     rollOutput.innerHTML = this.value;
-    // updateSpeedGimbal();
+    updateSpeedGimbal();
 }
 
 yawSlider.oninput = function() {
     yawOutput.innerHTML = this.value;
-    // updateSpeedGimbal();
+    updateSpeedGimbal();
 }
 
 
