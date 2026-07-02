@@ -3,8 +3,8 @@
 #include <freertos/semphr.h>
 
 struct GimbalTelemetry {
-    float pitch, roll, yaw;
-    float att_pitch, att_roll, att_yaw;
+    int16_t pitch, roll, yaw;
+    int16_t att_pitch, att_roll, att_yaw;
     bool joints_updated;
     bool att_updated;
 };
@@ -18,8 +18,12 @@ extern SemaphoreHandle_t telemetryMutex;
 void initGimbal();
 void readDjiResponse();
 
+void startParameterPush();
+void stopParameterPush();
+
 void requestGimbalJointAngles();
 void requestGimbalAttitudeAngle();
+
 void sendRecenterCommand();
 void sendAutoCalibrationCommand();
 void sendMoveJointCommand(int16_t pitch, int16_t roll, int16_t yaw, uint8_t time_sec);

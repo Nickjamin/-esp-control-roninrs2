@@ -12,8 +12,21 @@ struct GimbalCommand {
     uint8_t checksum;
 };
 #pragma pack(pop)
-
 GimbalCommand incomingCmd;
+
+#pragma pack(push, 1)
+struct GimbalTelemetryResponse {
+    uint8_t start_byte;
+    // uint16_t seq_num;         // Mirror the sequence number MATLAB sent
+    int16_t joint_pitch;
+    int16_t joint_roll;
+    int16_t joint_yaw;
+    int16_t att_pitch;
+    int16_t att_roll;
+    int16_t att_yaw;
+    uint8_t checksum;
+};
+#pragma pack(pop)
 
 void processData(uint8_t* buffer) {
     uint8_t calculated_checksum = 0;
@@ -28,8 +41,40 @@ void processData(uint8_t* buffer) {
         return; 
     }
 
+    GimbalTelemetryResponse reply;
+    reply.start_byte = 0xFE;
+    // reply.seq_num = incomingCmd.seq_num;
+
+    if (xSemaphoreTake(telemetryMutex, 0) == pdTRUE) { 
+        reply.joint_pitch = (int16_t)(currentTelemetry.pitch );
+        reply.joint_roll  = (int16_t)(currentTelemetry.roll);
+        reply.joint_yaw   = (int16_t)(currentTelemetry.yaw);
+        reply.att_pitch   = (int16_t)(currentTelemetry.att_pitch);
+        reply.att_roll    = (int16_t)(currentTelemetry.att_roll);
+        reply.att_yaw     = (int16_t)(currentTelemetry.att_yaw);
+        xSemaphoreGive(telemetryMutex);
+    } else {
+        // Mutex was locked by CAN task. Send zeros or previous cached values.
+        // Do NOT block here waiting for the mutex.
+        reply.joint_pitch = 0;
+        reply.joint_roll  = 0;
+        reply.joint_yaw   = 0;
+        reply.att_pitch   = 0;
+        reply.att_roll    = 0;
+        reply.att_yaw     = 0;
+    }
+
+    uint8_t outgoing_checksum = 0;
+    uint8_t* reply_bytes = (uint8_t*)&reply;
+    for (int i = 1; i < sizeof(GimbalTelemetryResponse) - 1; i++) {
+        outgoing_checksum += reply_bytes[i];
+    }
+    reply.checksum = outgoing_checksum;
+
+    USBSerial.write((uint8_t*)&reply, sizeof(GimbalTelemetryResponse));
+
     // Echo bouce for latency test with matlab
-    USBSerial.write(buffer,sizeof(GimbalCommand));
+    // USBSerial.write(buffer,sizeof(GimbalCommand));
 
     memcpy(&incomingCmd, buffer, sizeof(GimbalCommand)); 
 

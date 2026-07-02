@@ -66,13 +66,11 @@ void telemetryTask(void * parameter){
       xSemaphoreGive(telemetryMutex);
     }
 
-    if (send_joints) {
-        sendGimbalJointPosition(local_pitch, local_roll, local_yaw);
+    if (send_joints || send_attitudes) {
+        sendGimbalTelemetry(local_pitch, local_roll, local_yaw, 
+                            local_pitch_att, local_roll_att, local_yaw_att, 
+                            send_joints, send_attitudes);
         send_joints = false;
-    }
-
-    if (send_attitudes) {
-        sendGimbalAttitudePosition(local_pitch_att, local_roll_att, local_yaw_att);
         send_attitudes = false;
     }
     
@@ -103,6 +101,8 @@ void setup(){
   xTaskCreatePinnedToCore(controlLoopTask, "Control", 10000, NULL, 2, &ControlTaskHandle, 1);
 
   xTaskCreatePinnedToCore(telemetryTask, "Telemetry", 10000, NULL, 1, &WebTaskHandle, 0);
+
+  // startParameterPush();
 }
 
 void loop(){

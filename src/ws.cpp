@@ -126,3 +126,26 @@ void sendGimbalAttitudePosition(float pitch, float roll, float yaw) {
         ws.textAll(jsonBuffer, len);
     }    
 }
+
+void sendGimbalTelemetry(float pitch, float roll, float yaw, float att_pitch, float att_roll, float att_yaw, bool send_joints, bool send_att) {
+    if (ws.count() == 0) return;
+
+    JsonDocument doc;
+    
+    if (send_joints) {
+        doc["pitch"] = pitch;
+        doc["roll"] = roll;
+        doc["yaw"] = yaw;
+    }
+    if (send_att) {
+        doc["att_pitch"] = att_pitch;
+        doc["att_roll"] = att_roll;
+        doc["att_yaw"] = att_yaw;
+    }
+
+    char jsonBuffer[256] = {0}; 
+    size_t len = serializeJson(doc, jsonBuffer);
+    if (len > 0) {
+        ws.textAll(jsonBuffer, len);
+    }
+}

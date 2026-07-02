@@ -83,6 +83,21 @@ void sendDjiFrame(uint8_t *buffer, uint16_t length) {
     }
 }
 
+unsigned long lastThroughputPrint = 0;
+volatile int canMessagesReceived = 0;
+
+void checkThroughput() {
+    canMessagesReceived++;
+    unsigned long currentMillis = millis();
+    if (currentMillis - lastThroughputPrint >= 1000) {
+        Serial.printf("CAN Throughput: %d msgs/sec\n", canMessagesReceived);
+        
+        // Reset for the next second
+        canMessagesReceived = 0;
+        lastThroughputPrint = currentMillis;
+    }
+}
+
 void readDjiResponse() {
     CanFrame rxFrame;
     
@@ -177,28 +192,68 @@ void readDjiResponse() {
                                           (rxBuffer[expectedLength - 1] << 24);
 
                     if (calcCrc32 == packetCrc32) {
-                        // Byte 14 is the return code. 0x00 means success.
-                        if (rxBuffer[14] != 0x00) {
-                            Serial.printf("Gimbal returned error code: 0x%02X for CmdID 0x%02X\n", rxBuffer[14], rxBuffer[13]);
-                        } else if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02) {
-                            
-                            int16_t yaw_raw   = (rxBuffer[17] << 8) | rxBuffer[16];
-                            int16_t roll_raw  = (rxBuffer[19] << 8) | rxBuffer[18];
-                            int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
+                        // checkThroughput();
+                        // Check Bit 5 of CmdType (rxBuffer[3]) to determine frame type
+                        bool isReplyFrame = (rxBuffer[3] & (1 << 5)) != 0;
 
-                            if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
-                                if (rxBuffer[15] == 0x02) {
-                                    currentTelemetry.pitch = pitch_raw / 10.0f;
-                                    currentTelemetry.roll = roll_raw / 10.0f;
-                                    currentTelemetry.yaw = yaw_raw / 10.0f;
-                                    currentTelemetry.joints_updated = true;
-                                } else if (rxBuffer[15] == 0x01) {
-                                    currentTelemetry.att_pitch = pitch_raw / 10.0f;
-                                    currentTelemetry.att_roll  = roll_raw / 10.0f;
-                                    currentTelemetry.att_yaw   = yaw_raw / 10.0f;
-                                    currentTelemetry.att_updated = true;
+                        if (isReplyFrame) {
+                            // It's a REPLY frame. rxBuffer[14] is the return code.
+                            if (rxBuffer[14] != 0x00) {
+                                Serial.printf("Gimbal returned error code: 0x%02X for CmdID 0x%02X\n", rxBuffer[14], rxBuffer[13]);
+                            } else if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x02) {
+                                // Handle successful reply for "Obtain Handheld Gimbal Information"
+                                int16_t yaw_raw   = (rxBuffer[17] << 8) | rxBuffer[16];
+                                int16_t roll_raw  = (rxBuffer[19] << 8) | rxBuffer[18];
+                                int16_t pitch_raw = (rxBuffer[21] << 8) | rxBuffer[20];
+
+                                if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
+                                    if (rxBuffer[15] == 0x02) {
+                                        currentTelemetry.pitch = pitch_raw ;
+                                        currentTelemetry.roll = roll_raw ;
+                                        currentTelemetry.yaw = yaw_raw;
+                                        currentTelemetry.joints_updated = true;
+                                    } else if (rxBuffer[15] == 0x01) {
+                                        currentTelemetry.att_pitch = pitch_raw;
+                                        currentTelemetry.att_roll  = roll_raw;
+                                        currentTelemetry.att_yaw   = yaw_raw;
+                                        currentTelemetry.att_updated = true;
+                                    }
+                                    xSemaphoreGive(telemetryMutex);
                                 }
-                                xSemaphoreGive(telemetryMutex);
+                            }
+                        } else {
+                            // It's a COMMAND frame (like a Parameter Push from the gimbal)
+                            // rxBuffer[14] is the first byte of the data payload!
+                            
+                            if (rxBuffer[12] == 0x0E && rxBuffer[13] == 0x08) {
+                                // Handheld Gimbal Parameter Push
+                                uint8_t ctrl_byte = rxBuffer[14]; // This is your 0x07!
+                                
+                                // Bit 0: Angle information valid symbol
+                                if ((ctrl_byte & 0x01) == 0x01) {
+                                    
+                                    int16_t att_yaw_raw   = (rxBuffer[16] << 8) | rxBuffer[15];
+                                    int16_t att_roll_raw  = (rxBuffer[18] << 8) | rxBuffer[17];
+                                    int16_t att_pitch_raw = (rxBuffer[20] << 8) | rxBuffer[19];
+
+                                    int16_t joint_yaw_raw   = (rxBuffer[22] << 8) | rxBuffer[21];
+                                    int16_t joint_roll_raw  = (rxBuffer[24] << 8) | rxBuffer[23];
+                                    int16_t joint_pitch_raw = (rxBuffer[26] << 8) | rxBuffer[25];
+
+                                    if (xSemaphoreTake(telemetryMutex, (TickType_t) 1) == pdTRUE) {
+                                        currentTelemetry.att_yaw   = att_yaw_raw;
+                                        currentTelemetry.att_roll  = att_roll_raw;
+                                        currentTelemetry.att_pitch = att_pitch_raw;
+                                        currentTelemetry.att_updated = true;
+
+                                        currentTelemetry.yaw   = joint_yaw_raw;
+                                        currentTelemetry.roll  = joint_roll_raw;
+                                        currentTelemetry.pitch = joint_pitch_raw;
+                                        currentTelemetry.joints_updated = true;
+
+                                        xSemaphoreGive(telemetryMutex);
+                                    }
+                                }
                             }
                         }
                     } else {
@@ -208,7 +263,6 @@ void readDjiResponse() {
                             Serial.printf("%02X ", rxBuffer[i]);
                         }
                         Serial.println();
-                        // Do not slide window here, the header was valid. 
                     }
                     
                     // Clean up state machine for the next packet
@@ -218,6 +272,52 @@ void readDjiResponse() {
             }
         }
     }
+}
+
+
+void startParameterPush(){
+    packetSeqNum++;
+    uint8_t packet[19] = {
+        // header
+        0xAA,             // Start of Frame (SoF)
+        0x13, 0x00,       // Length
+        0x03,             // CmdType
+        0x00,             // Encryption (always 0)
+        0x00, 0x00, 0x00, // Reserved  (always 0)
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),       // Sequence counter
+        0x00, 0x00,       // CRC16 Placeholder (will be overwritten)
+        // data
+        0x0E, // CmdSet (always 0x0E for gimbal rs 2)
+        0x07, // CmdID (command code)
+        0x01, // CmdData (rest of data)
+        // CRC32 Placeholder
+        0x00, 0x00, 0x00, 0x00};
+
+    sendDjiFrame(packet, sizeof(packet));
+    Serial.printf("Sent to Gimbal: Parameter Push Start (%d)\n", packetSeqNum);
+}
+
+
+void stopParameterPush(){
+    packetSeqNum++;
+    uint8_t packet[19] = {
+        // header
+        0xAA,             // Start of Frame (SoF)
+        0x13, 0x00,       // Length
+        0x03,             // CmdType
+        0x00,             // Encryption (always 0)
+        0x00, 0x00, 0x00, // Reserved  (always 0)
+        (uint8_t)(packetSeqNum & 0xFF), (uint8_t)((packetSeqNum >> 8) & 0xFF),       // Sequence counter
+        0x00, 0x00,       // CRC16 Placeholder (will be overwritten)
+        // data
+        0x0E, // CmdSet (always 0x0E for gimbal rs 2)
+        0x07, // CmdID (command code)
+        0x02, // CmdData (rest of data)
+        // CRC32 Placeholder
+        0x00, 0x00, 0x00, 0x00};
+
+    sendDjiFrame(packet, sizeof(packet));
+    Serial.printf("Sent to Gimbal: Parameter Push Stop (%d)\n", packetSeqNum);
 }
 
 void requestGimbalJointAngles() {

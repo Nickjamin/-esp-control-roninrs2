@@ -145,13 +145,13 @@ function onMessage(event) {
     // 1. Check for Joint Data
     if (data.pitch !== undefined) {
         // console.log(`Joints -> P: ${data.pitch}  R: ${data.roll}  Y: ${data.yaw}`);
-        updateJointUI(data.pitch, data.roll, data.yaw);
+        updateJointUI(data.pitch/10, data.roll/10, data.yaw/10);
     }
 
     // 2. Check for Attitude Data
     if (data.att_pitch !== undefined) {
         // console.log(`Attitude -> A_P: ${data.att_pitch}  A_R: ${data.att_roll}  A_Y: ${data.att_yaw}`);
-        updateAttitudeUI(data.att_pitch, data.att_roll, data.att_yaw);
+        updateAttitudeUI(data.att_pitch, data.att_roll/10, data.att_yaw/10);
     }
 };
 
