@@ -1,5 +1,6 @@
 #include "usb.h"
 #include "gimbal.h"
+#include "imu.h"
 
 #pragma pack(push, 1) 
 struct GimbalCommand {
@@ -18,9 +19,15 @@ GimbalCommand incomingCmd;
 struct GimbalTelemetryResponse {
     uint8_t start_byte;
     // uint16_t seq_num;         // Mirror the sequence number MATLAB sent
-    int16_t joint_pitch;
-    int16_t joint_roll;
-    int16_t joint_yaw;
+    // int16_t joint_pitch;
+    // int16_t joint_roll;
+    // int16_t joint_yaw;
+    int16_t ax;
+    int16_t ay;
+    int16_t az;
+    int16_t gx;
+    int16_t gy;
+    int16_t gz;
     int16_t att_pitch;
     int16_t att_roll;
     int16_t att_yaw;
@@ -46,9 +53,9 @@ void processData(uint8_t* buffer) {
     // reply.seq_num = incomingCmd.seq_num;
 
     if (xSemaphoreTake(telemetryMutex, 0) == pdTRUE) { 
-        reply.joint_pitch = (int16_t)(currentTelemetry.pitch );
-        reply.joint_roll  = (int16_t)(currentTelemetry.roll);
-        reply.joint_yaw   = (int16_t)(currentTelemetry.yaw);
+        // reply.joint_pitch = (int16_t)(currentTelemetry.pitch );
+        // reply.joint_roll  = (int16_t)(currentTelemetry.roll);
+        // reply.joint_yaw   = (int16_t)(currentTelemetry.yaw);
         reply.att_pitch   = (int16_t)(currentTelemetry.att_pitch);
         reply.att_roll    = (int16_t)(currentTelemetry.att_roll);
         reply.att_yaw     = (int16_t)(currentTelemetry.att_yaw);
@@ -56,13 +63,29 @@ void processData(uint8_t* buffer) {
     } else {
         // Mutex was locked by CAN task. Send zeros or previous cached values.
         // Do NOT block here waiting for the mutex.
-        reply.joint_pitch = 0;
-        reply.joint_roll  = 0;
-        reply.joint_yaw   = 0;
+        // reply.joint_pitch = 0;
+        // reply.joint_roll  = 0;
+        // reply.joint_yaw   = 0;
         reply.att_pitch   = 0;
         reply.att_roll    = 0;
         reply.att_yaw     = 0;
     }
+    if (xSemaphoreTake(imuMutex, 0) == pdTRUE){
+        reply.ax = (int16_t)(imuData.ax );
+        reply.ay = (int16_t)(imuData.ay);
+        reply.az = (int16_t)(imuData.az);
+        reply.gx = (int16_t)(imuData.gx );
+        reply.gy = (int16_t)(imuData.gy);
+        reply.gz = (int16_t)(imuData.gz);
+        xSemaphoreGive(imuMutex);
+    } else{
+        reply.ax = 0;
+        reply.ay  = 0;
+        reply.az   = 0;
+        reply.gx = 0;
+        reply.gy = 0;
+        reply.gz = 0;
+    }    
 
     uint8_t outgoing_checksum = 0;
     uint8_t* reply_bytes = (uint8_t*)&reply;
