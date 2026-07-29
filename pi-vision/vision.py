@@ -29,6 +29,14 @@ import cv2
 import numpy as np
 from picamera2 import Picamera2
 import json
+import logging
+import sys
+
+logging.basicConfig(
+    stream=sys.stderr,
+    level=logging.INFO,
+    format="[%(levelname)s] %(message)s"
+)
 
 def parse_args():
     p = argparse.ArgumentParser(description="Live ArUco tracking")
@@ -70,17 +78,17 @@ def main():
         try:
             calib = np.load(args.calibration)
         except FileNotFoundError:
-            print(f"Calibration file '{args.calibration}' not found.")
-            print("Run calibrate.py first, or pass --no-undistort to skip this step.")
+            logging.warning(f"Calibration file '{args.calibration}' not found.")
+            logging.warning("Run calibrate.py first, or pass --no-undistort to skip this step.")
             return
         K, D, dim = calib["K"], calib["D"], tuple(calib["dim"])
         map1, map2, new_K = build_undistort_maps(K, D, dim, args.balance)
-        print(f"Loaded calibration from {args.calibration}, dim={dim}")
+        logging.info(f"Loaded calibration from {args.calibration}, dim={dim}")
     else:
-        print("Undistortion disabled - operating on raw fisheye frames.")
+        logging.info("Undistortion disabled - operating on raw fisheye frames.")
 
     if args.marker_size is not None and not undistort_enabled:
-        print("Warning: pose estimation requires undistortion. Ignoring --marker-size.")
+        logging.warning("Warning: pose estimation requires undistortion. Ignoring --marker-size.")
         args.marker_size = None
 
     aruco_dict = cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, args.dict))
@@ -92,6 +100,7 @@ def main():
         aruco_params = cv2.aruco.DetectorParameters()
         detector = cv2.aruco.ArucoDetector(aruco_dict, aruco_params)
     else:
+        logging.warning("Defaulting to old cv2 api")
         aruco_params = cv2.aruco.DetectorParameters_create()
         detector = None  # not used in the old API path
 
@@ -106,9 +115,11 @@ def main():
             [-s, -s, 0],
         ], dtype=np.float32)
 
+
+    
     picam2 = Picamera2()
     config = picam2.create_video_configuration(
-        main={"size": (args.width, args.height), "format": "Y8"}
+        main={"size": (args.width, args.height), "format": "RGB888"}
     )
     picam2.configure(config)
     picam2.start()
@@ -125,13 +136,15 @@ def main():
         while True:
             frame = picam2.capture_array()
 
+            gray = cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY)
+
             if undistort_enabled:
-                frame = cv2.remap(frame, map1, map2, interpolation=cv2.INTER_LINEAR,
+                gray = cv2.remap(gray, map1, map2, interpolation=cv2.INTER_LINEAR,
                                    borderMode=cv2.BORDER_CONSTANT)
             if use_new_api:
-                corners, ids, _ = detector.detectMarkers(frame)
+                corners, ids, _ = detector.detectMarkers(gray)
             else:
-                print("this is bad, it's using the old detection method and will probably crash")
+                logging.warning("this is bad, it's using the old detection method and will probably crash")
                 corners, ids, _ = cv2.aruco.detectMarkers(
                     gray, aruco_dict, parameters=aruco_params
                 )
@@ -179,7 +192,6 @@ def main():
     finally:
         # cv2.destroyAllWindows()
         picam2.stop()
-
 
 if __name__ == "__main__":
     main()

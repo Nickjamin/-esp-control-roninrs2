@@ -24,7 +24,7 @@ def main():
             "--marker-size", config.VISION_MARKER_SIZE
         ],
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        # stderr=subprocess.PIPE,
         text=True,
         bufsize=1,  
     )
