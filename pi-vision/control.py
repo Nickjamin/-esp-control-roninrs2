@@ -8,31 +8,49 @@ pixel-coordinate approach.
 """
 
 import config
+import math
+import time
+
+class AxisController:
+    def __init__(self, kp, kd, dead_zone, max_speed):
+        self.kp = kp
+        self.kd = kd
+        self.dead_zone = dead_zone
+        self.max_speed = max_speed
+        self.prev_offset = 0.0
+        self.prev_time = None
+
+    def update(self, offset):
+        now = time.monotonic()
+        if self.prev_time is None:      # first time, store data for derivative
+            self.prev_time = now
+            self.prev_offset = offset
+            return 0.0
+
+        dt = now - self.prev_time
+        dt = max(0.002, min(dt, 0.2))   # ignore anything faster than 500Hz or lower than 5Hz
+        self.prev_time = now
+
+        derivative = (offset - self.prev_offset) / dt
+        self.prev_offset = offset
+
+        ramped = offset - math.copysign(self.dead_zone, offset)
+        speed = self.kp * ramped + self.kd * derivative
+        return max(-self.max_speed, min(self.max_speed, speed))
+
+    def reset(self):
+        self.prev_offset = 0.0
+        self.prev_time = None
+
+class GimbalController:
+    def __init__(self):
+        self.pan = AxisController(config.KP, config.KD, config.DEAD_ZONE, config.MAX_SPEED_DEG_S)    
+        self.tilt = AxisController(config.KP, config.KD, config.DEAD_ZONE, config.MAX_SPEED_DEG_S)
 
 
-def compute_speeds(x, y, z=None):
-    """
-    x, y: marker offset from the camera's optical axis, in mm.
-    z: distance to marker, in mm (unused for now - reserved for
-       zoom/tracking-range logic later).
-    Returns dict {joint_id: speed_deg_s}.
+    def compute_speeds(self, offset_x, offset_y, z=None):
+        return self.pan.update(offset_x), self.tilt.update(-offset_y)
 
-    Positive pan speed  = move right.
-    Positive tilt speed = move up.
-    """
-    pan_speed = _proportional(x, config.KP_PAN)
-    # verify empirically whether +y in tvec is "up" or "down" for your
-    # marker corner ordering - flip the sign here if tilt moves backwards
-    tilt_speed = _proportional(-y, config.KP_TILT)
-
-    return {
-        config.JOINT_PAN: pan_speed,
-        config.JOINT_TILT: tilt_speed,
-    }
-
-
-def _proportional(offset, kp):
-    if abs(offset) < config.DEAD_ZONE:
-        return 0.0
-    speed = offset * kp
-    return max(-config.MAX_SPEED_DEG_S, min(config.MAX_SPEED_DEG_S, speed))
+    def reset(self):
+        self.pan.reset()
+        self.tilt.reset()

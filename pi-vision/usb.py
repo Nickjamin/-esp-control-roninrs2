@@ -46,14 +46,14 @@ class GimbalLink:
     def __init__(self, port=config.SERIAL_PORT, baud=config.SERIAL_BAUD):
         self.ser = serial.Serial(port, baud, timeout=config.SERIAL_TIMEOUT)
 
-    def send_speeds(self, speeds: dict):
+    def send_speeds(self, pan_speed, tilt_speed):
         """
         Takes the speed dictionary from control.py and packs it into the 
         10-byte move speed command (cmd_id = 4) for the ESP32-S3.
         """
         # Cast floats to integers to match C++ int16_t struct expectation
-        pitch = int(speeds.get(config.JOINT_TILT, 0))
-        yaw = int(speeds.get(config.JOINT_PAN, 0))
+        pitch = int(tilt_speed)
+        yaw = int(pan_speed)
         roll = 0
 
         cmd = GimbalCommand(
@@ -64,8 +64,9 @@ class GimbalLink:
             yaw=yaw,
             time=0
         )
-
+	# print(f"cmd === {cmd}")
         frame = cmd.pack()
+        # print(f"frame== {frame}")
         self.ser.write(frame)
 
     def close(self):

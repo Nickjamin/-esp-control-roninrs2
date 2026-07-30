@@ -10,7 +10,7 @@ Usage:
     python3 track_aruco.py --marker-size 50      # enables pose estimation (mm)
     python3 track_aruco.py --no-undistort        # skip undistortion (raw fisheye view)
 
-Press 'q' to quit.
+Press 'q' to quit in window if using visuals
 
 Notes:
     - Dictionary is DICT_4X4_50 by default, matching what's already printed.
@@ -115,8 +115,6 @@ def main():
             [-s, -s, 0],
         ], dtype=np.float32)
 
-
-    
     picam2 = Picamera2()
     config = picam2.create_video_configuration(
         main={"size": (args.width, args.height), "format": "RGB888"}
@@ -144,7 +142,7 @@ def main():
             if use_new_api:
                 corners, ids, _ = detector.detectMarkers(gray)
             else:
-                logging.warning("this is bad, it's using the old detection method and will probably crash")
+                # logging.warning("this is bad, it's using the old detection method and will probably crash")
                 corners, ids, _ = cv2.aruco.detectMarkers(
                     gray, aruco_dict, parameters=aruco_params
                 )
@@ -174,6 +172,7 @@ def main():
                                 "z": round(z, 2),
                                 "timestamp": time.time()
                             }
+                            # logging.info(f"Marker data: {data}\n")
                             # Flush ensures the parent process reads it immediately
                             print(json.dumps(data), flush=True)
 
@@ -192,6 +191,7 @@ def main():
     finally:
         # cv2.destroyAllWindows()
         picam2.stop()
+
 
 if __name__ == "__main__":
     main()

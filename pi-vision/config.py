@@ -10,12 +10,11 @@ VISION_PYTHON = "python3"
 VISION_MARKER_SIZE = "50" # Update to physical marker size in mm
 
 # --- Control loop ---
-# Proportional gain: degrees/sec of joint speed
-KP_PAN = 0.1
-KP_TILT = 0.1
-
-MAX_SPEED_DEG_S = 30.0   # clamp so we never slam the gimbal
-DEAD_ZONE = 5.0          # ignore offsets smaller than this, avoids jitter
+# Proportional derivative gain: degrees/sec of joint speed
+KP = 10
+KD = 0.2
+MAX_SPEED_DEG_S = 360.0   # clamp so we never slam the gimbal
+DEAD_ZONE = 10.0          # ignore offsets smaller than this, avoids jitter
 
 # --- Joint IDs (must match ESP32-S3 firmware mapping) ---
 JOINT_PAN = 1

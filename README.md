@@ -12,12 +12,25 @@ This repository contains the ESP32-S3 firmware serving as the hardware bridge fo
 * **Gimbal Interface:** DJI CAN protocol implementation (`gimbal.cpp`, `crc.cpp`) handling frame construction, hardware calibration, and proprietary motion commands.
 * **IMU Feedback:** Local MPU6050 (via I2C) for secondary attitude feedback.
 * **Build System:** PlatformIO.
+```mermaid
+graph TD  
+    Pi[Pi 5] -->|10 Byte Package\nUSB Serial| ESP[ESP32-S3]
+    ESP -->|DJI SDK Protocol\nCAN Board| Ronin[Ronin RS 2]
+```
+
+---
 
 ## Hardware Setup
 
 * **ESP32-S3 CAN Transceiver:** `TX: GPIO 5` | `RX: GPIO 4` (1Mbps baud rate)
+* **Waveshare SN65HVD230 CAN Board** no modification needed
 * **MPU6050 I2C:** `SDA: GPIO 8` | `SCL: GPIO 9`
 * **Serial Interface:** USB Serial running at 1,000,000 baud.
+
+## Power
+A power supply was bought that outputs 5 Volts at 5 Amps through type-C. This was crucial as the pi was undervolting and crashing. A active cooler was also acquired as the pi was reaching sustained 90 degrees Celsius. With the cooler temps stay under 60 degrees Celsius under sustained heavy loads.
+
+The ESP32-S3 can be powered by Pi through the USB cable that is already used for data. Alternatively another USB cable can be used, but plug that in first.
 
 ## Configuration
 
@@ -28,12 +41,11 @@ You can toggle the network stack compilation via the `platformio.ini` file using
 ```ini
 build_flags = 
     -D ENABLE_NETWORK=0  ; Set to 1 to compile and run the network stack
-
 ```
 
-## External Command Protocol
+## ESP API
 
-Upstream control systems interface with the ESP32-S3 by sending defined 19-26 byte payloads.
+Upstream control systems interface with the ESP32-S3 by sending rigid 10 byte payloads. The esp responds by immediately sending an ACK (20 bytes) or NACK (10 bytes).
 
 | Command ID | Action | Parameters |
 | --- | --- | --- |
@@ -42,12 +54,25 @@ Upstream control systems interface with the ESP32-S3 by sending defined 19-26 by
 | `3` | Test Sequence | None |
 | `4` | Move (Speed) | Pitch, Roll, Yaw speeds |
 | `5` | Move (Position) | Pitch, Roll, Yaw angles, Time (sec) |
+	
+	
+## Disclaimer
+The whole project was done on machines that ran Linux as the OS (mint and fedora). As a result the terminal commands are for Linux and might be different if using a different OS.
 
+---
+```
+
+```
 ---
 
 ## TODO
 
 - [ ] Add Matlab scripts as examples
-- [ ] update with pi code
+- [ ] add/collect timing of full system (camera recongition -> movement)
+- [ ] create wiring diagram
 
 
+### Documentation
+
+- limitations of hardware and software:
+	+ camera does 30 fps currently, can apparently do 60fps at lower quality, haven't explored that yet.
