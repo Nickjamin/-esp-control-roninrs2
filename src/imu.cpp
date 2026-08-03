@@ -8,14 +8,24 @@ Adafruit_MPU6050 mpu;
 
 ImuData imuData;
 SemaphoreHandle_t imuMutex = NULL;
-
-
+bool imuAvailable = false;
 
 void initIMU(){
     Wire.begin(SDA_pin,SCL_pin);
-    if (!mpu.begin()) {
-        Serial.println("MPU6050 not detected");
-        while(1);
+
+    // A few retries with a short delay - some MPU6050 boards aren't ready to
+    // ACK on I2C the instant power comes up, so a single immediate begin()
+    // can fail even when the sensor is physically present and wired correctly.
+    for (int attempt = 0; attempt < 3 && !imuAvailable; attempt++) {
+        imuAvailable = mpu.begin();
+        if (!imuAvailable) {
+            delay(200);
+        }
+    }
+
+    if (!imuAvailable) {
+        Serial.println("MPU6050 not detected after 3 attempts - continuing without IMU");
+        return;
     }
 
     // can be adjusted later
@@ -29,13 +39,17 @@ void initIMU(){
 // int counter = 0;
 
 void readIMU(){
+    if (!imuAvailable) {
+        return;
+    }
+
     sensors_event_t a, g, temp;
     mpu.getEvent(&a, &g, &temp);
 
     if (xSemaphoreTake(imuMutex, (TickType_t) 1) == pdTRUE) {
-        imuData.ax = (int16_t)a.acceleration.x;
-        imuData.ay = (int16_t)a.acceleration.y;
-        imuData.az = (int16_t)a.acceleration.z;
+        imuData.ax = (int16_t)(a.acceleration.x * 10.0);
+        imuData.ay = (int16_t)(a.acceleration.y * 10.0);
+        imuData.az = (int16_t)(a.acceleration.z * 10.0);
         imuData.gx = (int16_t)(g.gyro.x * 57.2958 * 10.0);
         imuData.gy = (int16_t)(g.gyro.y * 57.2958 * 10.0);
         imuData.gz = (int16_t)(g.gyro.z * 57.2958 * -10.0);

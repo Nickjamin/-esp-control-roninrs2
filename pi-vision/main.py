@@ -1,9 +1,16 @@
 """
 Orchestrates the tracking loop:
 
-vision.py (subprocess, JSON-per-line on stdout)
-    -> control.py (offset -> joint speeds)
-    -> usb.py (binary frame -> ESP32-S3)
+vision.py (subprocess, one JSON line per frame on stdout - x/y/z are null
+    when no marker is currently tracked, rather than staying silent)
+    -> control.py (offset -> joint speeds, PD control with a proper
+       zero-output dead zone)
+    -> usb.py (binary frame -> ESP32-S3, converts real degrees/sec to the
+       wire protocol's tenths-of-a-degree/sec)
+
+If a line comes through with x/y null, the gimbal is explicitly sent a
+zero-speed command and the controller's PD state is reset - it does not
+keep running at its last commanded speed while tracking is lost.
 """
 
 import json
@@ -57,6 +64,7 @@ def main():
             x, y = data.get("x"), data.get("y")
             if x is None or y is None:
                 gimbal_control.reset()
+                link.send_speeds(0, 0)
                 continue
 
             pan_speed, tilt_speed = gimbal_control.compute_speeds(x, y)

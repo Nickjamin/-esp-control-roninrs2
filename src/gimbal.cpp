@@ -483,7 +483,7 @@ void sendMoveSpeedCommand(int16_t pitch_speed, int16_t roll_speed, int16_t yaw_s
         static_cast<uint8_t>(pitch_speed & 0xFF), static_cast<uint8_t>((pitch_speed >> 8) & 0xFF),
         
         // Control Byte: 
-        // Bits [3:1] = 0 (Axes Valid), Bit [0] = 1 (Absolute Control Mode)
+        // Bit [7] = 0: Release speed control, 1: Take over speed control 
         0x88,             
 
         // --- CRC32 Placeholder (4 bytes) ---

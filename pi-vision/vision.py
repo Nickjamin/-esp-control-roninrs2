@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
 """
-track_aruco.py
+vision.py
 
-Live ArUco marker tracking on a Raspberry Pi 5 with the ZeroCam Fisheye
-(OV5647), using a fisheye calibration produced by calibrate.py.
+Headless ArUco marker tracking on a Raspberry Pi 5 with the ZeroCam Fisheye
+(OV5647), using a fisheye calibration produced by calibrate.py. Derived from
+track_aruco.py, with the interactive window/visuals stripped out (still
+present in the source, commented out) so it can run as a subprocess piping
+JSON to stdout - see main.py, which spawns this via config.VISION_SCRIPT.
 
-Usage:
-    python3 track_aruco.py
-    python3 track_aruco.py --marker-size 50      # enables pose estimation (mm)
-    python3 track_aruco.py --no-undistort        # skip undistortion (raw fisheye view)
+Not meant to be run interactively. If you want a live camera window with FPS/
+offset overlay for debugging, use track_aruco.py instead.
 
-Press 'q' to quit in window if using visuals
+Usage (normally invoked by main.py, not run directly):
+    python3 vision.py
+    python3 vision.py --marker-size 50      # enables pose estimation (mm)
+    python3 vision.py --no-undistort        # skip undistortion (raw fisheye view)
+
+Output:
+    One JSON object per line on stdout, every frame. If a marker was
+    detected and pose-estimated: {"id": 3, "x": 12.34, "y": -5.67,
+    "z": 402.1, "timestamp": 1234567.89} - x/y/z are the solvePnP
+    translation vector in mm, relative to the camera's optical axis (x=0,
+    y=0 is dead center). If no marker was found this frame: {"id": null,
+    "x": null, "y": null, "z": null, "timestamp": 1234567.89} - main.py
+    uses this to detect lost tracking and stop the gimbal, rather than
+    inferring it from silence on the pipe.
 
 Notes:
     - Dictionary is DICT_4X4_50 by default, matching what's already printed.
@@ -195,4 +209,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

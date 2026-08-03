@@ -1,10 +1,15 @@
 """
 Converts marker 3D position (vision.py's solvePnP tvec output, in mm)
-into per-joint angular speed commands for the gimbal, in degrees/sec.
+into per-joint angular speed commands for the gimbal, in real degrees/sec
+(usb.py handles converting this to the wire protocol's units).
 
 x, y are already offsets from the camera's optical axis (x=0, y=0 is
 dead center) - no frame-center subtraction needed, unlike a raw
 pixel-coordinate approach.
+
+Offsets smaller than dead_zone produce zero output, not a reduced-or-
+sign-flipped one - the dead zone exists to hold the gimbal still near the
+target, not to nudge it around inside the zone.
 """
 
 import config
@@ -34,7 +39,11 @@ class AxisController:
         derivative = (offset - self.prev_offset) / dt
         self.prev_offset = offset
 
-        ramped = offset - math.copysign(self.dead_zone, offset)
+        if abs(offset) < self.dead_zone:
+            ramped = 0.0
+        else:
+            ramped = offset - math.copysign(self.dead_zone, offset)
+
         speed = self.kp * ramped + self.kd * derivative
         return max(-self.max_speed, min(self.max_speed, speed))
 

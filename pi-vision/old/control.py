@@ -26,8 +26,8 @@ def compute_speeds(x, y, z=None):
     tilt_speed = _proportional(-y, config.KP_TILT)
 
     return {
-        config.JOINT_PAN: pan_speed,
-        config.JOINT_TILT: tilt_speed,
+        1 : pan_speed,
+        2 : tilt_speed,
     }
 
 

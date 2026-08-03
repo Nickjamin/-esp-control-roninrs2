@@ -56,8 +56,8 @@ def main():
             if x is None or y is None:
                 continue
 
-            speeds = control.compute_speeds(x, y)
-            link.send_speeds(speeds)
+            x_speed, y_speed = control.compute_speeds(x, y)
+            link.send_speeds(x_speed, y_speed)
 
     finally:
         shutdown()

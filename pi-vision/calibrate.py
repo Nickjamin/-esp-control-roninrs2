@@ -3,6 +3,9 @@
 calibrate.py
 
 Fisheye calibration for the ZeroCam Fisheye (OV5647) on a Raspberry Pi 5.
+Standalone/one-off tool - not part of the main.py runtime pipeline, run it
+once (or whenever the camera/lens setup changes) to produce
+fisheye_calibration.npz for vision.py.
 
 Usage:
     python3 calibrate.py --cols 9 --rows 6 --square-size 25

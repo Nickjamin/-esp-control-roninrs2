@@ -1,9 +1,14 @@
 """
 Central configuration for the Leonardo gimbal tracking stack.
 Edit these values to tune behaviour without touching the other modules.
+
+Units: KP, KD, MAX_SPEED_DEG_S, and DEAD_ZONE are all real physical
+degrees (or degrees/sec) - not the ESP/gimbal wire protocol's tenths-of-a-
+degree units. The Pi -> ESP conversion factor lives in usb.py
+(DEG_TO_TENTHS), not here, so these numbers keep meaning what their names
+say they mean. See esp-internals.md's "Units" section for the ESP side.
 """
 
-# --- Vision subprocess ---
 # --- Vision subprocess ---
 VISION_SCRIPT = "vision.py"
 VISION_PYTHON = "python3"
@@ -15,10 +20,6 @@ KP = 10
 KD = 0.2
 MAX_SPEED_DEG_S = 360.0   # clamp so we never slam the gimbal
 DEAD_ZONE = 10.0          # ignore offsets smaller than this, avoids jitter
-
-# --- Joint IDs (must match ESP32-S3 firmware mapping) ---
-JOINT_PAN = 1
-JOINT_TILT = 2
 
 # --- USB / serial ---
 SERIAL_PORT = "/dev/ttyACM0"   # check with `ls /dev/tty*` on the Pi

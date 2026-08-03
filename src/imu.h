@@ -15,7 +15,7 @@ struct ImuData {
     int16_t gz;
 };
 
-
+extern bool imuAvailable;
 extern ImuData imuData;
 extern SemaphoreHandle_t imuMutex;
 

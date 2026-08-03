@@ -25,7 +25,7 @@ The core thing here is the the package structure. If the esp receives anything t
 
 ### Checksum
 A simple checksum is used to check the packages for errors. The checksum is calculated before being sent, and then calculated at the end again, if they don't match then the package is seen as corrupted and ignored.
-To calculate the checksum ignore the starting byte and sum the remaining payload bytes by modulo 256. (is this still checksum, normally XOR is used?)
+To calculate the checksum ignore the starting byte and sum the remaining payload bytes by modulo 256.
 
 ### Baud rate 
 The esp is set to a baud rate of 1,000,000. 
@@ -34,7 +34,7 @@ The esp is set to a baud rate of 1,000,000.
 The 16 bit integers must be packed using little endian.
 
 ### Telemetry Response (ACK & NACK)
-After receiving a package the esp will immediately send a response. If the package was valid (checksums match) then it will respond with a 20 byte response including the current known position of the gimbal. If the package was corrupt then it drops it and responds and 10 byte package filled with zero.
+After receiving a package the esp will immediately send a response. If the package was valid (checksums match) then it will respond with a 20 byte response including the current known position of the gimbal. If the package was corrupt then it drops it and responds and 10 byte package filled with zero. The ACK NACK are currently only implemented for USB packages.
 
 | byte number | value | byte type | name | comment |
 |-|-|-|-|-|
@@ -49,6 +49,12 @@ After receiving a package the esp will immediately send a response. If the packa
 | 15 - 16 | | int16_t | Attitude Roll | from gimbal, slow updates at 5Hz |
 | 17 - 18 | | int16_t | Attitude Yaw | from gimbal, slow updates at 5Hz |
 | 19 | | uint8_t | Checksum | calculated same as the other checksum |
+
+## Units
+
+When dealing with positions or joing anlges pitch/roll/yaw are tenths-of-a-degree.
+Otherwise when dealing with speed the units are tenths-of-a-degree-per-second.
+For example, 35° is stored as 350, 174.3° is stored as 1743. The ESP never does any conversion. 
 
 
 ## Useful Commands

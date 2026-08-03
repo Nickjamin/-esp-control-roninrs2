@@ -17,10 +17,6 @@ KP_TILT = 0.1
 MAX_SPEED_DEG_S = 30.0   # clamp so we never slam the gimbal
 DEAD_ZONE = 5.0          # ignore offsets smaller than this, avoids jitter
 
-# --- Joint IDs (must match ESP32-S3 firmware mapping) ---
-JOINT_PAN = 1
-JOINT_TILT = 2
-
 # --- USB / serial ---
 SERIAL_PORT = "/dev/ttyACM0"   # check with `ls /dev/tty*` on the Pi
 SERIAL_BAUD = 1000000

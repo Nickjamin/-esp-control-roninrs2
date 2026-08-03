@@ -1,4 +1,3 @@
-
 # DJI Ronin RS 2 Tracking Controller
 
 ## Overview
@@ -45,7 +44,7 @@ build_flags =
 
 ## ESP API
 
-Upstream control systems interface with the ESP32-S3 by sending rigid 10 byte payloads. The esp responds by immediately sending an ACK (20 bytes) or NACK (10 bytes).
+Upstream control systems interface with the ESP32-S3 by sending rigid 10 byte payloads. If the respons is through USB the esp responds by immediately sending an ACK (20 bytes) or NACK (10 bytes).
 
 | Command ID | Action | Parameters |
 | --- | --- | --- |
@@ -56,6 +55,16 @@ Upstream control systems interface with the ESP32-S3 by sending rigid 10 byte pa
 | `5` | Move (Position) | Pitch, Roll, Yaw angles, Time (sec) |
 	
 	
+## Documentation
+
+This README covers the high-level overview. Details live in three companion files:
+
+| File | Covers | Start here if you're... |
+|---|---|---|
+| [`esp-api.md`](./esp-api.md) | The Pi ↔ ESP32 wire protocol — the 10-byte command struct, checksum, and 20-byte ACK/NACK over USB serial | writing a client (Python/MATLAB/etc.) that talks to the ESP32 |
+| [`esp-internals.md`](./esp-internals.md) | What happens inside the ESP32 — FreeRTOS task layout, the IMU, the optional network stack (Wi-Fi AP/WebSocket/TCP/UDP), and the reverse-engineered ESP32 ↔ Ronin RS2 DJI CAN protocol | modifying or debugging the firmware itself |
+| [`pi-overview.md`](./pi-overview.md) | The Raspberry Pi side — file overview, SSH/VNC access, and running the vision/control stack | setting up or working on the Pi |
+
 ## Disclaimer
 The whole project was done on machines that ran Linux as the OS (mint and fedora). As a result the terminal commands are for Linux and might be different if using a different OS.
 
@@ -76,3 +85,7 @@ The whole project was done on machines that ran Linux as the OS (mint and fedora
 
 - limitations of hardware and software:
 	+ camera does 30 fps currently, can apparently do 60fps at lower quality, haven't explored that yet.
+
+
+Possible updates/improvements:
+ - update udp package processing to discard old pacakages and only process the newest one.
