@@ -160,7 +160,8 @@ def main():
                 corners, ids, _ = cv2.aruco.detectMarkers(
                     gray, aruco_dict, parameters=aruco_params
                 )
-
+                
+            marker_found = False
             if ids is not None:
                 # cv2.aruco.drawDetectedMarkers(frame, corners, ids)
 
@@ -189,6 +190,9 @@ def main():
                             # logging.info(f"Marker data: {data}\n")
                             # Flush ensures the parent process reads it immediately
                             print(json.dumps(data), flush=True)
+                            marker_found = True
+                if not marker_found:
+                    print(json.dumps({"id": None, "x": None, "y": None, "z": None, "timestamp": time.time()}), flush=True)
 
             now = time.time()
             fps = 1.0 / (now - prev_time) if now > prev_time else 0.0

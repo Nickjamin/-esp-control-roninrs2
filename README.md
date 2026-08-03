@@ -2,7 +2,7 @@
 
 ## Overview
 
-This repository contains the ESP32-S3 firmware serving as the hardware bridge for a computer vision tracking proof-of-concept. The system is designed to translate high-level targeting data—specifically from a headless Raspberry Pi 5 running ArUco marker tracking scripts—into proprietary CAN bus commands to drive a DJI Ronin RS 2 gimbal.
+This repository contains the ESP32-S3 firmware serving as the hardware bridge for a computer vision tracking proof-of-concept. The system is designed to translate high-level targeting data—specifically from a headless Raspberry Pi 5 running ArUco marker tracking scripts—into proprietary CAN bus commands to drive a DJI Ronin RS 2 gimbal. Included is also a simple python program to test the tracking ability.
 
 ## System Architecture
 
@@ -66,7 +66,7 @@ This README covers the high-level overview. Details live in three companion file
 | [`pi-overview.md`](./pi-overview.md) | The Raspberry Pi side — file overview, SSH/VNC access, and running the vision/control stack | setting up or working on the Pi |
 
 ## Disclaimer
-The whole project was done on machines that ran Linux as the OS (mint and fedora). As a result the terminal commands are for Linux and might be different if using a different OS.
+The whole project was done on machines that ran Linux as the OS (mint and fedora). As a result the terminal commands are for Linux and might be different if using a different OS. For WindowsOS the main differences will be around USB ports, with the potentially biggest headache being Line Endings (CRLF vs LF), ensure VS Code is using LF.
 
 ---
 ```

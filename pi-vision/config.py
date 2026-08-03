@@ -16,10 +16,10 @@ VISION_MARKER_SIZE = "50" # Update to physical marker size in mm
 
 # --- Control loop ---
 # Proportional derivative gain: degrees/sec of joint speed
-KP = 10
-KD = 0.2
-MAX_SPEED_DEG_S = 360.0   # clamp so we never slam the gimbal
-DEAD_ZONE = 10.0          # ignore offsets smaller than this, avoids jitter
+KP = 0.4
+KD = 0.3
+MAX_SPEED_DEG_S = 90.0   # clamp so we never slam the gimbal
+DEAD_ZONE = 5.0          # ignore offsets smaller than this, avoids jitter
 
 # --- USB / serial ---
 SERIAL_PORT = "/dev/ttyACM0"   # check with `ls /dev/tty*` on the Pi

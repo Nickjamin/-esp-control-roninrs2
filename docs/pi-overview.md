@@ -27,7 +27,7 @@ ssh benny@vision-driver
 ssh benny@vision-driver.local
 ```
 
-As the Pi runs headless it doesn't support any graphics initially. But using a VNC over ssh allows it to create a graphical virtual window. As I was running Fedora Kinoite on my laptop I used TigerVNC, but any VNC should work. 
+As the Pi runs headless it doesn't support any graphics initially. But using a VNC over ssh allows it to create a graphical virtual window. As I was running Fedora Kinoite on my laptop I used TigerVNC. TigerVNC or TightVNC should work fine on WindowsOS. 
 ```
 # In the terminal establish ssh connection and setup up for VNC session
 ssh -L 5901:localhost:5901 benny@10.42.0.1
