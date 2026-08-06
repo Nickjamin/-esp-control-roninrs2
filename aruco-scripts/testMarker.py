@@ -1,3 +1,31 @@
+"""
+ArUco Marker Animator.
+
+A Pygame-based simulation tool that generates and animates a predefined 
+OpenCV ArUco marker within a configurable boundary. Designed to simulate 
+physical marker translation for computer vision tracking tests without 
+requiring hardware.
+
+Modes of Operation:
+    - PATTERN: Moves the marker in a predictable, continuous circular orbit.
+    - RANDOM: Translates the marker linearly, reflecting off simulation 
+      boundaries with randomized velocity variations.
+    - TELEPORT: Periodically hides and reveals the marker at random 
+      coordinates based on configurable visibility timers.
+
+Dependencies:
+    cv2, numpy, pygame, random, math, time
+
+Keybindings:
+    1, 2, 3     : Switch mode to PATTERN, RANDOM, or TELEPORT respectively.
+    Up / Down   : Adjust the active mode's speed multiplier or timer.
+    P           : Pause or unpause marker movement.
+    A           : Toggle automatic teleportation (TELEPORT mode only).
+    SPACE       : Execute a manual teleport step (if auto is disabled).
+    [ / ]       : Decrease or increase the logical simulation bounds.
+    F           : Toggle fullscreen rendering.
+"""
+
 import cv2
 import numpy as np
 import pygame

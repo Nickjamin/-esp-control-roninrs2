@@ -144,60 +144,6 @@ MPU6050 over I2C via the Adafruit `Adafruit_MPU6050` / `Adafruit_Sensor` librari
 (`SDA: GPIO 8`, `SCL: GPIO 9` per the README). `initIMU()` sets accelerometer range to
 ±4G, gyro range to ±500°/s, filter bandwidth 184 Hz.
 
-**If the sensor isn't detected** (not attached, bad wiring, or the ESP32 probes it
-before it's finished powering up): `mpu.begin()` returns false, `initIMU()` logs
-`"MPU6050 not detected"` and returns immediately — `setAccelerometerRange` /
-`setGyroRange` / `setFilterBandwidth` never run, and there's no retry. `setup()`
-itself carries on fine (this doesn't block the rest of the board), but
-`feedbackTask` keeps calling `readIMU()` at 200 Hz regardless, which keeps hitting
-an MPU6050 object that was never successfully initialized — behavior at that point
-depends on how the Adafruit library/`Wire` handle reads against a device that
-never `begin()`'d successfully, and isn't something this review checked.
-
-If you're regularly developing/testing without the IMU physically attached, or want
-defined behavior instead of undefined I2C reads against a dead sensor, a small
-change makes this predictable:
-
-```cpp
-// imu.h
-extern bool imuAvailable;
-
-// imu.cpp
-bool imuAvailable = false;
-
-void initIMU(){
-    Wire.begin(SDA_pin, SCL_pin);
-    for (int attempt = 0; attempt < 3 && !imuAvailable; attempt++) {
-        imuAvailable = mpu.begin();
-        if (!imuAvailable) delay(200);   // give the sensor a moment on cold boot
-    }
-    if (!imuAvailable) {
-        Serial.println("MPU6050 not detected after 3 attempts - continuing without IMU");
-        return;
-    }
-    mpu.setAccelerometerRange(MPU6050_RANGE_4_G);
-    mpu.setGyroRange(MPU6050_RANGE_500_DEG);
-    mpu.setFilterBandwidth(MPU6050_BAND_184_HZ);
-    Serial.println("MPU6050 ready");
-}
-
-void readIMU(){
-    if (!imuAvailable) return;   // skip I2C traffic if never detected
-    sensors_event_t a, g, temp;
-    mpu.getEvent(&a, &g, &temp);
-    // ... unchanged from here
-}
-```
-
-This buys three things: a couple of retries in case the sensor just hadn't
-finished powering up yet, no more spamming a dead I2C bus 200 times a second if
-it's genuinely absent, and `imuData` stays at its untouched (zeroed) default
-instead of whatever an unchecked read against an unbegun sensor happens to
-return — so the IMU fields in the USB ACK come back predictably as `0` rather
-than undefined, which is at least easy to recognize as "no sensor" on the Pi
-side. Not applied to the code as of this review — worth doing if the IMU being
-absent is a real scenario for you rather than a wiring fault to fix.
-
 `readIMU()` runs on `feedbackTask` at 200 Hz, reads one `sensors_event_t` from the MPU6050,
 and writes into `imuData` under `imuMutex`:
 
@@ -207,6 +153,8 @@ and writes into `imuData` under `imuMutex`:
   `int16_t`. The sign may be flipped depending on the pyshical orientation of sensor. This may need updating if the sensor is mounted differently. 
 - `timestamp = micros()`.
 
+
+If the sensor isn't detected (not attached, bad wiring) the esp will retry setup 2 more times then `imuAvailable` will remain `False`.
 
 ## Network stack (`ap.cpp`, `ws.cpp`, `tcp.cpp`, `udp.cpp`)
 
@@ -246,8 +194,7 @@ In `tcp.cpp` sendGimbalJointPosition() and sendGimbalAttitudePosition() are left
 
 ## The ESP ↔ Gimbal Protocol (DJI CAN / CmdSet 0x0E)
 
-This is the part with no documentation anywhere else. The Ronin RS2 speaks a
-DJI-proprietary framed protocol over CAN. `gimbal.cpp` builds and parses these frames;
+The Ronin RS2 speaks a DJI-proprietary framed protocol over CAN. `gimbal.cpp` builds and parses these frames;
 `crc.cpp` provides the two checksums the protocol requires. These are straight from the example codes from the DJI RS SDK Documentation.
 
 **CAN bus:** 1 Mbps, `TX: GPIO 5`, `RX: GPIO 4` (matches README hardware table).
@@ -327,4 +274,4 @@ Either way, results are written into the shared `currentTelemetry` struct under
 
 ### Units
 
-No scaling is applied to the raw `int16_t` values coming from or going to the gimbal. 10° is stored as 100, this means 0.5° is stored as 5. The decision was made so that the least amount of conversions take place. The esp recives commands from an external source using binary packages and that is the best way to transmit data without losing info, the esp keeps the data in the same data type and packages it for the gimbal still using the same data type (structure).
+No scaling is applied to the raw `int16_t` values coming from or going to the gimbal. 10° is stored as 100, this means 0.5° is stored as 5. The decision was made so that the least amount of conversions take place. The esp recives commands from an external source using binary packages and that is the best way to transmit data without losing info, the esp keeps the data in the same data type and packages it for the gimbal still using the same data type.

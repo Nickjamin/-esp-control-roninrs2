@@ -111,11 +111,28 @@ scp test.py benny@10.42.0.1:~/gimbal-vision/
 # copy all .py and .npz files over
 scp benny@10.42.0.1:gimbal-vision/*.{py,npz} esp-control-roninrs2/pi-vision/
 ```
+An alternative if updating a whole folder is rsync (used in nearly the same way as scp). This works by only updating the changes and can use compression `-avz`.
+If doing substantial development on the pi then using vs codes abilty to ssh into the pi might make the work flow eaiser.
 
 #### Remove (delete) files
 ```
 rm test.py
 ```
+
+#### Shutdown the Pi
+```
+sudo poweroff
+```
+
+## testMarker.py
+
+A simple script was created for moving an aruco marker in 3 distict ways. This requires a venv as well. I've created it in the aruco-scripts folder.
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install opencv-contrib-python pygame numpy
+```
+
 
 ## Potential Improvements
 
