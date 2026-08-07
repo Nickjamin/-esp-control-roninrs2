@@ -148,9 +148,9 @@ MPU6050 over I2C via the Adafruit `Adafruit_MPU6050` / `Adafruit_Sensor` librari
 and writes into `imuData` under `imuMutex`:
 
 - `ax, ay, az` — cast **directly** from `a.acceleration.x/y/z` (m/s², a float) to
-  `int16_t`. The value is scaled by 10 so that the (word for accuracy?) is kept to 0.1 detail. (This needs better wording)
+  `int16_t`. The values are scaled to maintain a resolution of 0.1.
 - `gx, gy, gz` — `gyro (rad/s) * 57.2958 * 10.0` → tenths-of-a-degree-per-second, cast to
-  `int16_t`. The sign may be flipped depending on the pyshical orientation of sensor. This may need updating if the sensor is mounted differently. 
+  `int16_t`. The sign may be flipped depending on the physical orientation of sensor. This may need updating if the sensor is mounted differently. 
 - `timestamp = micros()`.
 
 
@@ -190,7 +190,7 @@ every complete packet found in the buffer in arrival order.
 For speed commands specifically this means stale intermediate values still get sent to
 the gimbal over CAN before the latest one takes effect. This is not ideal and worthy of updating if UDP is going to be used a lot.
 
-In `tcp.cpp` sendGimbalJointPosition() and sendGimbalAttitudePosition() are leftover commands before the telemety was updated.
+In `ws.cpp` sendGimbalJointPosition() and sendGimbalAttitudePosition() are leftover commands before the telemety was updated.
 
 ## The ESP ↔ Gimbal Protocol (DJI CAN / CmdSet 0x0E)
 

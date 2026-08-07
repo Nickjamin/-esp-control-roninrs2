@@ -78,7 +78,7 @@ benny@vision-driver:~/gimbal-vision $
 (venv) benny@vision-driver:~/gimbal-vision $ 
 ```
 
-If a venv doesn't exist run the following commands to install the dependancies
+If a venv doesn't exist run the following commands to install the dependencies
 ```
 sudo apt install python3-opencv python3-picamera2  
 pip install pyserial	# inside the venv
@@ -139,4 +139,4 @@ pip install opencv-contrib-python pygame numpy
 - The camera could be swapped out but the code is built for the ZeroCam FishEye and would probably break at first.
 - The passing of json msgs from vision.py to main.py goes through stdout. This could be improved and made more robust.
 - main.py could be wrapped in a systemd service and made to start on boot.
-- make use of the esp return package that it automatically sends to verify the original package was sent and received. And also to log data for analysis later.
+- make use of the esp return package that it automatically sends to verify the original package was sent and received. And also to log data for analysis later. (use ACK from ESP)

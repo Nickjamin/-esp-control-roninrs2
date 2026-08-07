@@ -85,7 +85,7 @@ ser = serial.Serial(port_name, baud_rate, timeout=0.5)
 def build_gimbal_cmd(cmd_id: int, pitch: int, roll: int, yaw: int, time_val: int) -> bytes:
     # Pack payload: Start(uint8) + Cmd(uint8) + Pitch(int16) + Roll(int16) + Yaw(int16) + Time(uint8)
     # '<' enforces little-endian byte order
-    partial_payload = struct.pack('<BBhhhB', 0xFF, cmd_id, int(round(pitch*10), roll, int(round(yaw*10), time_val)
+    partial_payload = struct.pack('<BBhhhB', 0xFF, cmd_id, int(round(pitch*10)), roll, int(round(yaw*10)), time_val)
     
     # Calculate checksum: Sum of bytes (excluding start byte at index 0) modulo 256
     checksum = sum(partial_payload[1:]) % 256
@@ -122,7 +122,7 @@ flush(s);
 %% 2. Send Command
 % Syntax: buildGimbalCmd(cmd_id, pitch, roll, yaw, time_val)
 % Example: Speed command (4), Pitch=100, Roll=0, Yaw=-50
-packet = buildGimbalCmd(4, 100, 0, -50, 0);
+packet = buildGimbalCmd(4, 1000, 0, -500, 0);
 
 write(s, packet, "uint8");
 
